@@ -42,8 +42,8 @@ button,input{font:inherit;font-size:16px}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 </style>
 <header class="band top"><div class="in">
-  <div><h1>Araç Takip</h1><p>Trafik sigortası, kasko, muayene ve egzoz emisyon bitişleri. 15 gün kala uyarır.</p></div>
-  <div class="acts"><button class="btn pri" id="addBtn">+ Araç ekle</button><button class="btn" id="icsAll" hidden>Hepsini takvime aktar</button><button class="btn" id="instBtn" hidden>Uygulamayı yükle</button><button class="btn" id="notifBtn" hidden>Bildirimleri aç</button></div>
+  <div><h1>Araç Takip</h1><p>Trafik sigortası, kasko, muayene ve egzoz emisyon bitişleri. 15 gün kala uyarır.</p><p id="who" class="role" hidden></p></div>
+  <div class="acts"><button class="btn pri" id="addBtn" hidden>+ Araç ekle</button><button class="btn" id="icsAll" hidden>Hepsini takvime aktar</button><button class="btn" id="instBtn" hidden>Uygulamayı yükle</button><button class="btn" id="notifBtn" hidden>Bildirimleri aç</button><button class="btn" id="outBtn" hidden>Çıkış</button></div>
 </div></header>
 
 <style>
@@ -58,6 +58,20 @@ button,input{font:inherit;font-size:16px}
 .due .k{font-weight:700}.due .d{margin-left:auto;font-weight:700;white-space:nowrap}
 @media(max-width:600px){.alert .in{grid-template-columns:1fr}.due .d{margin-left:0}}
 </style>
+<style>
+.login{max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:14px}
+.login h2{font-size:30px}.login p{margin:0;color:var(--mut)}.role{font-weight:700;color:var(--blue2)!important}
+.mig{background:var(--card);border:2px solid var(--blue2);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+</style>
+<section class="band" id="loginBand" hidden><form class="login" id="loginF" novalidate>
+  <h2>Giriş yap</h2><p>Sana verilen e-posta ve şifreyle bir kere giriş yapman yeterli, telefon hatırlar.</p>
+  <label>E-posta<input id="lEmail" type="email" autocomplete="username" inputmode="email"></label>
+  <label>Şifre<input id="lPass" type="password" autocomplete="current-password"></label>
+  <p class="err" id="lErr"></p>
+  <button class="btn pri" type="submit">Giriş yap</button>
+</form></section>
+<section class="band" id="setupBand" hidden><div class="login"><h2>Kurulum bekleniyor</h2><p>Ortak veritabanı ayarları henüz eklenmedi.</p></div></section>
+<div id="appArea" hidden>
 <section class="band alert" id="alert"><div class="in"><div class="big" id="dueN">0</div><div><h2 id="dueH">Yaklaşan bitiş yok</h2><ul class="due" id="dueL"></ul></div></div></section>
 
 <style>
@@ -107,25 +121,31 @@ input{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-rad
 #msg.on{opacity:1}
 </style>
 <main class="band"><div class="in">
+  <div class="mig" id="mig" hidden>Bu telefonda daha önce girdiğin <b id="migN"></b> araç var. <div class="row"><button class="btn sm pri" id="migGo" type="button">Ortak listeye aktar</button><button class="btn sm" id="migNo" type="button">Gerek yok</button></div></div>
   <div class="tools"><h2>Araçlar <span id="cnt" style="color:var(--mut)"></span></h2><input id="q" type="search" placeholder="Plaka veya müşteri ara"></div>
   <p class="note" id="sampleNote" hidden>Gri “örnek” etiketli kayıtlar deneme içindir. <button class="btn sm" id="clrSample" type="button">Örnekleri sil</button></p>
   <div class="cards" id="cards"></div>
   <div class="ios" id="iosHint" hidden><b>iPhone’a kurmak için:</b> Safari’de alttaki <b>Paylaş</b> düğmesine (kare ve yukarı ok) bas, <b>Ana Ekrana Ekle</b>’yi seç. Uygulama simgesi ana ekranda çıkar.</div>
-  <div class="bk"><b>Yedek:</b> Kayıtlar sadece bu telefonda durur. Telefon değişirse yedek dosyasıyla taşıyabilirsin.
-    <div class="row"><button class="btn sm" id="bkOut" type="button">Yedek al</button><label class="btn sm" style="display:inline-flex;align-items:center;color:var(--ink)">Yedeği geri yükle<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div></div>
+  <div class="bk"><b>Yedek:</b> Kayıtlar ortak veritabanında durur. İstersen ayrıca bir yedek dosyası alabilirsin.
+    <div class="row"><button class="btn sm" id="bkOut" type="button">Yedek al</button><label class="btn sm" id="bkInL" style="display:inline-flex;align-items:center;color:var(--ink)">Yedeği geri yükle<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div></div>
   <p class="note">“Takvime aktar” bir .ics dosyası indirir. Telefonda açınca tarihler takvime eklenir; telefon 15 gün önce sabah 09:00’da ve bir gün önce tekrar bildirim verir. Uygulama açıldığında da 15 gün içinde bitenler üstte kırmızı görünür, bildirim izni verdiysen bildirim gelir.</p>
 </div></main>
 </div>
+</div>
 <div id="msg" role="status"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script type="application/json" id="data">{"savedAt":0,"cars":[]}</script>
 <script id="app">
 {
 const KINDS=[['trafik','Trafik sigortası'],['kasko','Kasko'],['vize','Muayene'],['emisyon','Egzoz emisyon']];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let state=JSON.parse($('data').textContent);
-try{const ls=JSON.parse(localStorage.getItem('aracTakip')||'null');if(ls&&ls.savedAt>state.savedAt)state=ls}catch(e){}
-let editId=null;const dl=true;
+let state={savedAt:0,cars:[]},localCars=[];
+try{const ls=JSON.parse(localStorage.getItem('aracTakip')||'null');if(ls&&Array.isArray(ls.cars))localCars=ls.cars.filter(c=>c&&c.plaka&&!c.sample)}catch(e){}
+let editId=null,isOwner=false,col=null,unsub=null;const dl=true;
 const t0=new Date();const TODAY=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate());
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const left=s=>Math.round((pd(s)-TODAY)/864e5);
@@ -154,21 +174,22 @@ function render(){
   $('cnt').textContent=state.cars.length?`(${state.cars.length})`:'';
   $('sampleNote').hidden=!state.cars.some(c=>c.sample);
   $('icsAll').hidden=!dl||!state.cars.length;
-  $('cards').innerHTML=!state.cars.length?'<div class="empty">Henüz araç yok. “+ Araç ekle” ile ilk plakayı gir.</div>':!list.length?'<div class="empty">Aramaya uyan araç yok.</div>':list.map(({c,m})=>{
+  $('cards').innerHTML=!state.cars.length?(isOwner?'<div class="empty">Henüz araç yok. “+ Araç ekle” ile ilk plakayı gir.</div>':'<div class="empty">Henüz araç eklenmemiş.</div>'):!list.length?'<div class="empty">Aramaya uyan araç yok.</div>':list.map(({c,m})=>{
     const w=wa(c.tel);
     return `<article class="car${m<=15?' hot':''}">
       <div>${plate(c.plaka)}${c.sample?'<span class="tag" style="color:var(--mut)">örnek</span>':''}</div>
       ${c.ad||c.tel?`<div class="who">${esc(c.ad)}${c.ad&&c.tel?' · ':''}${c.tel?(w?`<a href="${w}" target="_blank" rel="noopener">${esc(c.tel)}</a>`:esc(c.tel)):''}</div>`:''}
       <div class="items">${KINDS.map(([k,l])=>{if(!c[k])return`<div class="it"><span class="n">${l}</span><span class="dt">—</span><span></span></div>`;const n=left(c[k]);return`<div class="it"><span class="n">${l}</span><span class="dt">${fmt(c[k])}</span><span class="pill ${cls(n)}">${lt(n)}</span></div>`}).join('')}</div>
-      <div class="cbtn"><button class="btn sm" data-ed="${esc(c.id)}">Düzenle</button>${dl?`<button class="btn sm" data-ics="${esc(c.id)}">Takvime aktar</button>`:''}<button class="btn sm" data-del="${esc(c.id)}">Sil</button></div>
+      <div class="cbtn">${isOwner?`<button class="btn sm" data-ed="${esc(c.id)}">Düzenle</button>`:''}${dl?`<button class="btn sm" data-ics="${esc(c.id)}">Takvime aktar</button>`:''}${isOwner?`<button class="btn sm" data-del="${esc(c.id)}">Sil</button>`:''}</div>
     </article>`}).join('');
 }
 
-function save(){
-  state.savedAt=Date.now();
-  try{localStorage.setItem('aracTakip',JSON.stringify(state));toast('Kaydedildi')}catch(e){toast('Kaydedilemedi: tarayıcı depolaması kapalı')}
-  render();updBadge();
-}
+const okd=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:'';
+const clean=c=>({plaka:String(c.plaka||'').slice(0,20),ad:String(c.ad||'').slice(0,80),tel:String(c.tel||'').slice(0,30),trafik:okd(c.trafik),kasko:okd(c.kasko),vize:okd(c.vize),emisyon:okd(c.emisyon),updatedAt:Date.now()});
+const newId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fail=e=>toast(e&&e.code==='permission-denied'?'Bu hesabın değiştirme izni yok':'Kaydedilemedi, interneti kontrol et');
+function putCar(c,quiet){if(!col||!isOwner)return Promise.resolve();return col.doc(c.id).set(clean(c)).then(()=>{if(!quiet)toast('Kaydedildi')}).catch(fail)}
+function delCar(id){if(col&&isOwner)col.doc(id).delete().then(()=>toast('Silindi')).catch(fail)}
 
 function openForm(c){
   editId=c?c.id:null;$('fTitle').textContent=c?'Aracı düzenle':'Araç ekle';
@@ -211,17 +232,16 @@ $('form').onsubmit=e=>{
   const v={plaka,ad:$('fAd').value.trim(),tel:$('fTel').value.trim(),trafik:$('fTrafik').value,kasko:$('fKasko').value,vize:$('fVize').value,emisyon:$('fEmisyon').value};
   if(!v.trafik&&!v.kasko&&!v.vize&&!v.emisyon){$('fErr').textContent='En az bir tarih gir.';return}
   if(state.cars.some(c=>c.plaka===plaka&&c.id!==editId)){$('fErr').textContent='Bu plaka zaten kayıtlı.';return}
-  if(editId){const c=state.cars.find(c=>c.id===editId);Object.assign(c,v);delete c.sample}
-  else state.cars.push({id:'c'+Date.now().toString(36),...v});
-  closeForm();save();
+  putCar({id:editId||newId(),...v});
+  closeForm();
 };
 $('cards').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ed)openForm(state.cars.find(c=>c.id===b.dataset.ed));
   else if(b.dataset.ics){const c=state.cars.find(c=>c.id===b.dataset.ics);exportIcs([c],c.plaka.replace(/\s/g,'')+'.ics')}
-  else if(b.dataset.del){if(b.dataset.sure){state.cars=state.cars.filter(c=>c.id!==b.dataset.del);save()}else{b.dataset.sure='1';b.textContent='Emin misin? Sil';b.style.cssText='background:var(--red);border-color:var(--red);color:#fff';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Sil';b.style.cssText=''}},4000)}}
+  else if(b.dataset.del){if(b.dataset.sure){delCar(b.dataset.del)}else{b.dataset.sure='1';b.textContent='Emin misin? Sil';b.style.cssText='background:var(--red);border-color:var(--red);color:#fff';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Sil';b.style.cssText=''}},4000)}}
 };
-$('clrSample').onclick=()=>{state.cars=state.cars.filter(c=>!c.sample);save()};
+$('clrSample').onclick=()=>{};
 $('icsAll').onclick=()=>exportIcs(state.cars,'arac-takip.ics');
 render();
 
@@ -242,12 +262,38 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('inst
 $('instBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('instBtn').hidden=true};
 if('Notification' in window&&Notification.permission==='default'&&(standalone||!isIOS)){const b=$('notifBtn');b.hidden=false;b.onclick=async()=>{const p=await Notification.requestPermission();b.hidden=true;if(p==='granted'){try{localStorage.removeItem('aracTakipBildirim')}catch(e){}notifyDue()}}}
 $('bkOut').onclick=()=>{const d=new Date();fileOut(`arac-takip-yedek-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`,JSON.stringify(state,null,1),'application/json')};
-const okd=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:'';
 $('bkIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d||!Array.isArray(d.cars))throw 0;
-  const have=new Set(state.cars.map(c=>c.plaka));let n=0;for(const c of d.cars){if(c&&c.plaka&&!have.has(c.plaka)){state.cars.push({id:'c'+Math.random().toString(36).slice(2,9),plaka:String(c.plaka),ad:String(c.ad||''),tel:String(c.tel||''),trafik:okd(c.trafik),kasko:okd(c.kasko),vize:okd(c.vize),emisyon:okd(c.emisyon)});n++}}
-  save();toast(n?`${n} araç geri yüklendi`:'Yeni araç yok, hepsi zaten kayıtlı')}).catch(()=>toast('Bu dosya okunamadı'));e.target.value=''};
+  const have=new Set(state.cars.map(c=>c.plaka));const add=d.cars.filter(c=>c&&c.plaka&&!have.has(String(c.plaka)));
+  return Promise.all(add.map(c=>putCar({...c,id:newId()},true))).then(()=>toast(add.length?`${add.length} araç geri yüklendi`:'Yeni araç yok, hepsi zaten kayıtlı'))}).catch(()=>toast('Bu dosya okunamadı'));e.target.value=''};
+function checkMig(){
+  let done=false;try{done=localStorage.getItem('aracTakipAktarildi')==='1'}catch(e){}
+  const have=new Set(state.cars.map(c=>c.plaka));const todo=localCars.filter(c=>!have.has(c.plaka));
+  $('mig').hidden=!(isOwner&&!done&&todo.length);$('migN').textContent=todo.length;return todo;
+}
+const migDone=()=>{try{localStorage.setItem('aracTakipAktarildi','1')}catch(e){}$('mig').hidden=true};
+$('migGo').onclick=()=>{const todo=checkMig();Promise.all(todo.map(c=>putCar({...c,id:newId()},true))).then(()=>{migDone();toast(todo.length+' araç ortak listeye aktarıldı')})};
+$('migNo').onclick=migDone;
+const CFG=window.FB_CONFIG,OWNER=String(window.OWNER_EMAIL||'').trim().toLowerCase();
+const vis=(id,on)=>{$(id).hidden=!on};
+if(!CFG||!window.firebase){vis('setupBand',true)}else{
+  firebase.initializeApp(CFG);const auth=firebase.auth(),db=firebase.firestore();
+  db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+  col=db.collection('araclar');
+  auth.onAuthStateChanged(u=>{
+    if(unsub){unsub();unsub=null}
+    vis('loginBand',!u);vis('appArea',!!u);vis('outBtn',!!u);vis('who',!!u);
+    if(!u){isOwner=false;vis('addBtn',false);state.cars=[];render();return}
+    isOwner=!!OWNER&&String(u.email||'').toLowerCase()===OWNER;
+    vis('addBtn',isOwner);vis('bkInL',isOwner);
+    $('who').textContent=isOwner?'Yönetici hesabı: araç ekleyip düzenleyebilirsin':'Sadece görüntüleme';
+    unsub=col.onSnapshot(sn=>{state.cars=sn.docs.map(d=>({...d.data(),id:d.id}));render();updBadge();notifyDue();checkMig()},err=>toast(err&&err.code==='permission-denied'?'Bu hesabın okuma izni yok':'Liste okunamadı'));
+  });
+  $('loginF').onsubmit=e=>{e.preventDefault();$('lErr').textContent='';
+    auth.signInWithEmailAndPassword($('lEmail').value.trim(),$('lPass').value).catch(err=>{const c=err&&err.code||'';
+      $('lErr').textContent=c==='auth/network-request-failed'?'İnternet bağlantısı yok.':c==='auth/too-many-requests'?'Çok fazla deneme yapıldı, biraz bekle.':c==='auth/invalid-email'?'E-posta adresi hatalı yazılmış.':'E-posta veya şifre yanlış.'})};
+  $('outBtn').onclick=()=>auth.signOut();
+}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-updBadge();notifyDue();
 }
 </script>
 </body>
