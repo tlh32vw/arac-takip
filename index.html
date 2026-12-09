@@ -175,6 +175,7 @@ input{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-rad
       <label class="chk"><input type="checkbox" name="tur" value="Arıza"><span>Arıza</span></label>
       <label class="chk"><input type="checkbox" name="tur" value="Kontrol"><span>Kontrol</span></label>
     </fieldset>
+    <label>Kilometre<input id="rKm" inputmode="numeric" placeholder="85400"></label>
     <label>Fiyat (₺)<input id="rFiyat" inputmode="decimal" placeholder="1500"></label>
     <label>Açıklama<input id="rIs" placeholder="Örn. frenden ses geliyor" maxlength="200"></label>
   </div>
@@ -485,7 +486,7 @@ const okt=v=>/^\d{2}:\d{2}$/.test(v||'')?v:'';
 const TURLER=['P. Bakım','Arıza','Kontrol'];
 const okf=v=>{if(typeof v==='number')return isFinite(v)&&v>=0?Math.round(v*100)/100:'';const n=parseFloat(String(v??'').replace(/\./g,'').replace(',','.'));return isFinite(n)&&n>=0?Math.round(n*100)/100:''};
 const fmtTL=n=>{if(n===''||n==null)return'';n=Number(n);return'₺'+n.toLocaleString('tr-TR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})};
-const cleanR=r=>({fiyat:okf(r.fiyat),tur:(Array.isArray(r.tur)?r.tur:[]).filter(t=>TURLER.includes(t)),id:String(r.id||newId()).slice(0,30),tarih:okd(r.tarih),saat:okt(r.saat),plaka:String(r.plaka||'').slice(0,20),ad:String(r.ad||'').slice(0,80),tel:String(r.tel||'').slice(0,30),is:String(r.is||'').slice(0,200),durum:['bekliyor','geldi','iptal'].includes(r.durum)?r.durum:'bekliyor'});
+const cleanR=r=>({km:String(r.km||'').replace(/\D/g,'').slice(0,7),fiyat:okf(r.fiyat),tur:(Array.isArray(r.tur)?r.tur:[]).filter(t=>TURLER.includes(t)),id:String(r.id||newId()).slice(0,30),tarih:okd(r.tarih),saat:okt(r.saat),plaka:String(r.plaka||'').slice(0,20),ad:String(r.ad||'').slice(0,80),tel:String(r.tel||'').slice(0,30),is:String(r.is||'').slice(0,200),durum:['bekliyor','geldi','iptal'].includes(r.durum)?r.durum:'bekliyor'});
 let rEdit=null;
 const SHORT=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
 const isSun=s=>pd(s).getDay()===0;
@@ -500,7 +501,7 @@ function rItem(r){
   const msg=`Merhaba${r.ad?' '+r.ad:''}, Aktaş Otomotiv Bosch Car Service'ten yazıyoruz. ${r.tarih===TODAYS?'Bugün':r.tarih===TOMS?'Yarın':fmt(r.tarih)} saat ${r.saat||''} ${r.plaka?r.plaka+' plakalı aracınız için ':''}${(r.tur||[]).length?r.tur.join(', ')+' ':''}servis randevunuz var. Görüşmek üzere.`;
   return`<li class="ri ${r.durum==='geldi'?'done':r.durum==='iptal'?'iptal':''}"><div class="rt">${r.saat||'—'}</div><div>
     <div class="rp">${r.plaka?plate(r.plaka):''}${(r.tur||[]).map(t=>`<span class="tt ${t==='Arıza'?'ariza':t==='Kontrol'?'kontrol':''}">${esc(t)}</span>`).join('')}${st?`<span class="st">${st}</span>`:''}</div>
-    ${r.is||r.fiyat!==''&&r.fiyat!=null?`<div class="rj">${esc(r.is)}${r.is&&r.fiyat!==''&&r.fiyat!=null?' · ':''}${fmtTL(r.fiyat)}</div>`:''}${r.ad||r.tel?`<div class="rw">${esc(r.ad)}${r.ad&&r.tel?' · ':''}${r.tel?(w?`<a href="${w}" target="_blank" rel="noopener">${esc(r.tel)}</a>`:esc(r.tel)):''}</div>`:''}</div>
+    ${r.is||r.fiyat!==''&&r.fiyat!=null?`<div class="rj">${esc(r.is)}${r.is&&r.fiyat!==''&&r.fiyat!=null?' · ':''}${fmtTL(r.fiyat)}</div>`:''}${r.km?`<div class="rw">${fmtKm(r.km)} km</div>`:''}${r.ad||r.tel?`<div class="rw">${esc(r.ad)}${r.ad&&r.tel?' · ':''}${r.tel?(w?`<a href="${w}" target="_blank" rel="noopener">${esc(r.tel)}</a>`:esc(r.tel)):''}</div>`:''}</div>
     ${isOwner?`<div class="cbtn">${r.durum==='bekliyor'?`<button class="btn sm pri" data-rok="${esc(r.id)}">Geldi</button>`:`<button class="btn sm" data-rback="${esc(r.id)}">Geri al</button>`}${w&&r.durum==='bekliyor'?`<a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="${w}?text=${encodeURIComponent(msg)}">WhatsApp'tan hatırlat</a>`:''}<button class="btn sm" data-red="${esc(r.id)}">Düzenle</button>${r.durum==='bekliyor'?`<button class="btn sm" data-rcan="${esc(r.id)}">İptal</button>`:''}<button class="btn sm" data-rdel="${esc(r.id)}">Sil</button></div>`:''}
   </li>`;
 }
@@ -525,7 +526,7 @@ function renderR(){
 $('rDays').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;rSel=b.dataset.day;renderR()};
 const saveR=(list,msg)=>writeAll(state.cars,msg,list.map(cleanR));
 function openR(r,day){rEdit=r?r.id:null;$('rTitle').textContent=r?'Randevuyu düzenle':'Randevu ekle';
-  $('rDate').value=r?r.tarih:(day||rSel);$('rTime').value=r?r.saat:'';$('rPlaka').value=r?r.plaka:'';$('rAd').value=r?r.ad:'';$('rTel').value=r?r.tel:'';$('rIs').value=r?r.is:'';$('rFiyat').value=r&&r.fiyat!==''&&r.fiyat!=null?String(r.fiyat).replace('.',','):'';document.querySelectorAll('input[name=tur]').forEach(x=>{x.checked=!!(r&&(r.tur||[]).includes(x.value))});
+  $('rDate').value=r?r.tarih:(day||rSel);$('rTime').value=r?r.saat:'';$('rPlaka').value=r?r.plaka:'';$('rAd').value=r?r.ad:'';$('rTel').value=r?r.tel:'';$('rIs').value=r?r.is:'';$('rKm').value=r?r.km||'':'';$('rFiyat').value=r&&r.fiyat!==''&&r.fiyat!=null?String(r.fiyat).replace('.',','):'';document.querySelectorAll('input[name=tur]').forEach(x=>{x.checked=!!(r&&(r.tur||[]).includes(x.value))});
   $('rErr').textContent='';$('rWarn').textContent='';$('rFormBand').hidden=false;$('rFormBand').scrollIntoView({behavior:'smooth',block:'start'})}
 const closeR=()=>{$('rFormBand').hidden=true;rEdit=null};
 function rCheck(){const d=$('rDate').value,t=$('rTime').value;if(d&&isSun(d)){$('rWarn').textContent='Pazar günü tatil.';return}const c=(state.randevu||[]).find(r=>r.id!==rEdit&&r.durum!=='iptal'&&r.tarih===d&&r.saat===t&&t);
@@ -534,14 +535,16 @@ $('rDate').oninput=rCheck;$('rTime').oninput=rCheck;
 $('rPlaka').onblur=e=>{e.target.value=fmtPlaka(e.target.value);const c=state.cars.find(x=>x.plaka===e.target.value);if(c){if(!$('rAd').value)$('rAd').value=c.ad||'';if(!$('rTel').value)$('rTel').value=c.tel||''}};
 $('rAdd').onclick=()=>openR(null);$('rCancel').onclick=closeR;
 $('rForm').onsubmit=e=>{e.preventDefault();
-  const r={id:rEdit||newId(),tarih:$('rDate').value,saat:$('rTime').value,plaka:fmtPlaka($('rPlaka').value.trim()),ad:$('rAd').value.trim(),tel:$('rTel').value.trim(),is:$('rIs').value.trim(),fiyat:okf($('rFiyat').value),tur:[...document.querySelectorAll('input[name=tur]:checked')].map(x=>x.value)};
+  const r={id:rEdit||newId(),tarih:$('rDate').value,saat:$('rTime').value,plaka:fmtPlaka($('rPlaka').value.trim()),ad:$('rAd').value.trim(),tel:$('rTel').value.trim(),is:$('rIs').value.trim(),km:$('rKm').value.replace(/\D/g,''),fiyat:okf($('rFiyat').value),tur:[...document.querySelectorAll('input[name=tur]:checked')].map(x=>x.value)};
   if(!r.tarih){$('rErr').textContent='Tarih seç.';return}if(isSun(r.tarih)){$('rErr').textContent='Pazar günü tatil, başka bir gün seç.';return}if(!r.saat){$('rErr').textContent='Saat seç.';return}if(!r.plaka&&!r.ad){$('rErr').textContent='Plaka ya da müşteri adı yaz.';return}
   const old=(state.randevu||[]).find(x=>x.id===rEdit);r.durum=old?old.durum:'bekliyor';
   saveR((state.randevu||[]).filter(x=>x.id!==r.id).concat([r]),'Randevu kaydedildi').then(ok=>{if(ok){closeR();if(r.tarih>=TODAYS){rSel=r.tarih;renderR()}}})};
 const setDurum=(id,d,msg)=>saveR((state.randevu||[]).map(r=>r.id===id?{...r,durum:d}:r),msg);
 document.getElementById('tabRnd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!isOwner)return;const R=state.randevu||[];
   if(b.dataset.radd){openR(null,b.dataset.radd);return}
-  if(b.dataset.rok)setDurum(b.dataset.rok,'geldi','Tamamlandı olarak işaretlendi');
+  if(b.dataset.rok){const r=R.find(x=>x.id===b.dataset.rok);const c=r&&state.cars.find(x=>x.plaka===r.plaka);const nr=R.map(x=>x.id===b.dataset.rok?{...x,durum:'geldi'}:x).map(cleanR);
+    if(c){const not=[(r.tur||[]).join(', '),r.is].filter(Boolean).join(' – ')||'Servis';const cars=state.cars.map(x=>x.id===c.id?{...clean({...x,gecmis:[{id:newId(),tarih:r.tarih,km:r.km,not},...(x.gecmis||[])]}),id:x.id}:x);writeAll(cars,'Tamamlandı, servis geçmişine eklendi',nr)}
+    else writeAll(state.cars,'Tamamlandı olarak işaretlendi',nr)}
   else if(b.dataset.rback)setDurum(b.dataset.rback,'bekliyor','Geri alındı');
   else if(b.dataset.rcan)setDurum(b.dataset.rcan,'iptal','Randevu iptal edildi');
   else if(b.dataset.red)openR(R.find(r=>r.id===b.dataset.red));
