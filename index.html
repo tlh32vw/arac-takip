@@ -118,7 +118,8 @@ input{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-rad
 <section class="band" id="formBand" hidden><form class="form" id="form" novalidate>
   <h2 id="fTitle">Araç ekle</h2>
   <div class="grid">
-    <label class="full">Plaka<input id="fPlaka" autocomplete="off" placeholder="34 ABC 123" required></label>
+    <label>Plaka<input id="fPlaka" autocomplete="off" placeholder="34 ABC 123" required></label>
+    <label>Marka / Model<input id="fModel" autocomplete="off" placeholder="Toyota Corolla 1.6" maxlength="60"></label>
     <label>Müşteri adı<input id="fAd" autocomplete="off"></label>
     <label>Telefon<input id="fTel" type="tel" inputmode="tel" placeholder="05xx xxx xx xx"></label>
     <label>Trafik sigortası bitiş<input id="fTrafik" type="date"></label>
@@ -167,7 +168,8 @@ input{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-rad
   <div class="grid">
     <label>Tarih<input id="rDate" type="date"></label>
     <label>Saat<input id="rTime" type="time" step="900"></label>
-    <label class="full">Plaka<input id="rPlaka" list="plakaList" autocomplete="off" placeholder="34 ABC 123" style="text-transform:uppercase;font:700 20px 'Barlow Condensed',sans-serif;letter-spacing:.05em"></label>
+    <label>Plaka<input id="rPlaka" list="plakaList" autocomplete="off" placeholder="34 ABC 123" style="text-transform:uppercase;font:700 20px 'Barlow Condensed',sans-serif;letter-spacing:.05em"></label>
+    <label>Marka / Model<input id="rModel" autocomplete="off" placeholder="Toyota Corolla 1.6" maxlength="60"></label>
     <label>Müşteri adı<input id="rAd" autocomplete="off"></label>
     <label>Telefon<input id="rTel" type="tel" inputmode="tel"></label>
     <fieldset class="full tur"><legend>Randevu türü</legend>
@@ -193,6 +195,7 @@ input{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-rad
 </div>
 </div>
 <style>
+.mdl{display:inline-block;margin-left:10px;font-weight:700;font-size:16px;vertical-align:middle}
 .last{font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .det{position:fixed;inset:0;z-index:50;background:rgba(10,14,20,.55);overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) 12px 32px}
 .detIn{max-width:640px;margin:0 auto;background:var(--card);border-radius:16px;padding:18px;display:grid;gap:14px}
@@ -255,7 +258,7 @@ function render(){
   $('dueH').textContent=due.length?(due.length===1?'1 bitiş 15 gün içinde':`${due.length} bitiş 15 gün içinde`):'15 gün içinde biten bir şey yok';
   $('dueL').innerHTML=due.map(x=>`<li>${plate(x.c.plaka)}<span class="k">${x.l}</span><span>${fmt(x.c[x.k])}</span><span class="d">${lt(x.n)}</span></li>`).join('');
   const q=$('q').value.trim().toLocaleLowerCase('tr').replace(/\s/g,'');
-  const list=state.cars.filter(c=>!q||(c.plaka+c.ad+c.tel+(c.gecmis||[]).map(e=>e.not).join(' ')).toLocaleLowerCase('tr').replace(/\s/g,'').includes(q))
+  const list=state.cars.filter(c=>!q||(c.plaka+(c.model||'')+c.ad+c.tel+(c.gecmis||[]).map(e=>e.not).join(' ')).toLocaleLowerCase('tr').replace(/\s/g,'').includes(q))
     .map(c=>({c,m:Math.min(...KINDS.map(([k])=>c[k]?left(c[k]):1e9))})).sort((a,b)=>a.m-b.m);
   $('cnt').textContent=state.cars.length?`(${state.cars.length})`:'';
   $('sampleNote').hidden=!state.cars.some(c=>c.sample);
@@ -263,7 +266,7 @@ function render(){
   $('cards').innerHTML=!state.cars.length?(isOwner?'<div class="empty">Henüz araç yok. “+ Araç ekle” ile ilk plakayı gir.</div>':'<div class="empty">Henüz araç eklenmemiş.</div>'):!list.length?'<div class="empty">Aramaya uyan araç yok.</div>':list.map(({c,m})=>{
     const w=wa(c.tel);
     return `<article class="car${m<=15?' hot':''}">
-      <div>${plate(c.plaka)}${c.sample?'<span class="tag" style="color:var(--mut)">örnek</span>':''}</div>
+      <div>${plate(c.plaka)}${c.model?`<span class="mdl">${esc(c.model)}</span>`:''}${c.sample?'<span class="tag" style="color:var(--mut)">örnek</span>':''}</div>
       ${c.ad||c.tel?`<div class="who">${esc(c.ad)}${c.ad&&c.tel?' · ':''}${c.tel?(w?`<a href="${w}" target="_blank" rel="noopener">${esc(c.tel)}</a>`:esc(c.tel)):''}</div>`:''}
       ${c.gecmis&&c.gecmis.length?(e=>`<div class="last">Son servis: ${e.tarih?fmt(e.tarih):''}${e.km?' · '+fmtKm(e.km)+' km':''}${e.not?' · '+esc(e.not):''}</div>`)(c.gecmis[0]):''}
       <div class="items">${KINDS.map(([k,l])=>{if(!c[k])return`<div class="it"><span class="n">${l}</span><span class="dt">—</span><span></span></div>`;const n=left(c[k]);return`<div class="it"><span class="n">${l}</span><span class="dt">${fmt(c[k])}</span><span class="pill ${cls(n)}">${lt(n)}</span></div>`}).join('')}</div>
@@ -274,13 +277,13 @@ function render(){
 const okd=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:'';
 const cleanG=g=>(Array.isArray(g)?g:[]).filter(e=>e&&(e.not||e.km)).slice(0,300).map(e=>({id:String(e.id||newId()).slice(0,30),tarih:okd(e.tarih),km:String(e.km||'').replace(/\D/g,'').slice(0,7),not:String(e.not||'').slice(0,300)}));
 const fmtKm=k=>Number(k).toLocaleString('tr-TR');
-const clean=c=>({plaka:String(c.plaka||'').slice(0,20),ad:String(c.ad||'').slice(0,80),tel:String(c.tel||'').slice(0,30),trafik:okd(c.trafik),kasko:okd(c.kasko),vize:okd(c.vize),emisyon:okd(c.emisyon),gecmis:cleanG(c.gecmis),ruhsat:Number(c.ruhsat)||0,updatedAt:Date.now()});
+const clean=c=>({plaka:String(c.plaka||'').slice(0,20),model:String(c.model||'').slice(0,60),ad:String(c.ad||'').slice(0,80),tel:String(c.tel||'').slice(0,30),trafik:okd(c.trafik),kasko:okd(c.kasko),vize:okd(c.vize),emisyon:okd(c.emisyon),gecmis:cleanG(c.gecmis),ruhsat:Number(c.ruhsat)||0,updatedAt:Date.now()});
 const newId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let putCar=()=>Promise.resolve(),delCar=()=>{},importCars=()=>Promise.resolve();
 
 function openForm(c){
   editId=c?c.id:null;$('fTitle').textContent=c?'Aracı düzenle':'Araç ekle';
-  $('fPlaka').value=c?c.plaka:'';$('fAd').value=c?.ad||'';$('fTel').value=c?.tel||'';
+  $('fPlaka').value=c?c.plaka:'';$('fModel').value=c?.model||'';$('fAd').value=c?.ad||'';$('fTel').value=c?.tel||'';
   for(const[k]of KINDS)$('f'+k[0].toUpperCase()+k.slice(1)).value=c?.[k]||'';
   $('fErr').textContent='';$('formBand').hidden=false;$('formBand').scrollIntoView({behavior:'smooth',block:'start'});$('fPlaka').focus({preventScroll:true});
 }
@@ -316,7 +319,7 @@ $('fPlaka').onblur=e=>{e.target.value=fmtPlaka(e.target.value)};
 $('form').onsubmit=e=>{
   e.preventDefault();const plaka=fmtPlaka($('fPlaka').value.trim());
   if(!plaka){$('fErr').textContent='Plaka yaz.';return}
-  const v={plaka,ad:$('fAd').value.trim(),tel:$('fTel').value.trim(),trafik:$('fTrafik').value,kasko:$('fKasko').value,vize:$('fVize').value,emisyon:$('fEmisyon').value};
+  const v={plaka,model:$('fModel').value.trim(),ad:$('fAd').value.trim(),tel:$('fTel').value.trim(),trafik:$('fTrafik').value,kasko:$('fKasko').value,vize:$('fVize').value,emisyon:$('fEmisyon').value};
   if(!v.trafik&&!v.kasko&&!v.vize&&!v.emisyon){$('fErr').textContent='En az bir tarih gir.';return}
   if(state.cars.some(c=>c.plaka===plaka&&c.id!==editId)){$('fErr').textContent='Bu plaka zaten kayıtlı.';return}
   putCar({id:editId||newId(),...v});
@@ -445,7 +448,7 @@ function openDet(id){detId=id;$('hForm').reset();const t=TODAY;$('hDate').value=
 function closeDet(){$('det').hidden=true;document.body.style.overflow='';detId=null;if(rUrl){URL.revokeObjectURL(rUrl);rUrl=null}$('rView').innerHTML='';$('rView').classList.remove('big')}
 function renderDet(){
   const c=curCar();if(!c){closeDet();return}
-  $('dHead').innerHTML=plate(c.plaka)+(c.ad?`<div class="who" style="margin-top:6px">${esc(c.ad)}</div>`:'');
+  $('dHead').innerHTML=plate(c.plaka)+(c.model?`<span class="mdl">${esc(c.model)}</span>`:'')+(c.ad?`<div class="who" style="margin-top:6px">${esc(c.ad)}</div>`:'');
   $('hForm').hidden=!isOwner;$('rBox').hidden=!isOwner;$('rDel').hidden=!c.ruhsat;
   const g=(c.gecmis||[]).slice().sort((a,b)=>(b.tarih||'').localeCompare(a.tarih||''));
   $('hList').innerHTML=g.length?g.map(e=>`<li><span class="hd">${e.tarih?fmt(e.tarih):'Tarihsiz'}</span><span class="hk">${e.km?fmtKm(e.km)+' km':''}</span><span class="hn">${esc(e.not)}</span>${isOwner?`<span class="hn"><button class="btn sm" type="button" data-hdel="${esc(e.id)}" style="min-height:32px">Sil</button></span>`:''}</li>`).join(''):'<li style="color:var(--mut);display:block">Henüz servis kaydı yok.</li>';
@@ -486,7 +489,7 @@ const okt=v=>/^\d{2}:\d{2}$/.test(v||'')?v:'';
 const TURLER=['P. Bakım','Arıza','Kontrol'];
 const okf=v=>{if(typeof v==='number')return isFinite(v)&&v>=0?Math.round(v*100)/100:'';const n=parseFloat(String(v??'').replace(/\./g,'').replace(',','.'));return isFinite(n)&&n>=0?Math.round(n*100)/100:''};
 const fmtTL=n=>{if(n===''||n==null)return'';n=Number(n);return'₺'+n.toLocaleString('tr-TR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})};
-const cleanR=r=>({km:String(r.km||'').replace(/\D/g,'').slice(0,7),fiyat:okf(r.fiyat),tur:(Array.isArray(r.tur)?r.tur:[]).filter(t=>TURLER.includes(t)),id:String(r.id||newId()).slice(0,30),tarih:okd(r.tarih),saat:okt(r.saat),plaka:String(r.plaka||'').slice(0,20),ad:String(r.ad||'').slice(0,80),tel:String(r.tel||'').slice(0,30),is:String(r.is||'').slice(0,200),durum:['bekliyor','geldi','iptal'].includes(r.durum)?r.durum:'bekliyor'});
+const cleanR=r=>({model:String(r.model||'').slice(0,60),km:String(r.km||'').replace(/\D/g,'').slice(0,7),fiyat:okf(r.fiyat),tur:(Array.isArray(r.tur)?r.tur:[]).filter(t=>TURLER.includes(t)),id:String(r.id||newId()).slice(0,30),tarih:okd(r.tarih),saat:okt(r.saat),plaka:String(r.plaka||'').slice(0,20),ad:String(r.ad||'').slice(0,80),tel:String(r.tel||'').slice(0,30),is:String(r.is||'').slice(0,200),durum:['bekliyor','geldi','iptal'].includes(r.durum)?r.durum:'bekliyor'});
 let rEdit=null;
 const SHORT=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
 const isSun=s=>pd(s).getDay()===0;
@@ -500,7 +503,7 @@ function rItem(r){
   const w=wa(r.tel),st=r.durum==='geldi'?'Tamamlandı':r.durum==='iptal'?'İptal':'';
   const msg=`Merhaba${r.ad?' '+r.ad:''}, Aktaş Otomotiv Bosch Car Service'ten yazıyoruz. ${r.tarih===TODAYS?'Bugün':r.tarih===TOMS?'Yarın':fmt(r.tarih)} saat ${r.saat||''} ${r.plaka?r.plaka+' plakalı aracınız için ':''}${(r.tur||[]).length?r.tur.join(', ')+' ':''}servis randevunuz var. Görüşmek üzere.`;
   return`<li class="ri ${r.durum==='geldi'?'done':r.durum==='iptal'?'iptal':''}"><div class="rt">${r.saat||'—'}</div><div>
-    <div class="rp">${r.plaka?plate(r.plaka):''}${(r.tur||[]).map(t=>`<span class="tt ${t==='Arıza'?'ariza':t==='Kontrol'?'kontrol':''}">${esc(t)}</span>`).join('')}${st?`<span class="st">${st}</span>`:''}</div>
+    <div class="rp">${r.plaka?plate(r.plaka):''}${r.model?`<b>${esc(r.model)}</b>`:''}${(r.tur||[]).map(t=>`<span class="tt ${t==='Arıza'?'ariza':t==='Kontrol'?'kontrol':''}">${esc(t)}</span>`).join('')}${st?`<span class="st">${st}</span>`:''}</div>
     ${r.is||r.fiyat!==''&&r.fiyat!=null?`<div class="rj">${esc(r.is)}${r.is&&r.fiyat!==''&&r.fiyat!=null?' · ':''}${fmtTL(r.fiyat)}</div>`:''}${r.km?`<div class="rw">${fmtKm(r.km)} km</div>`:''}${r.ad||r.tel?`<div class="rw">${esc(r.ad)}${r.ad&&r.tel?' · ':''}${r.tel?(w?`<a href="${w}" target="_blank" rel="noopener">${esc(r.tel)}</a>`:esc(r.tel)):''}</div>`:''}</div>
     ${isOwner?`<div class="cbtn">${r.durum==='bekliyor'?`<button class="btn sm pri" data-rok="${esc(r.id)}">Geldi</button>`:`<button class="btn sm" data-rback="${esc(r.id)}">Geri al</button>`}${w&&r.durum==='bekliyor'?`<a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="${w}?text=${encodeURIComponent(msg)}">WhatsApp'tan hatırlat</a>`:''}<button class="btn sm" data-red="${esc(r.id)}">Düzenle</button>${r.durum==='bekliyor'?`<button class="btn sm" data-rcan="${esc(r.id)}">İptal</button>`:''}<button class="btn sm" data-rdel="${esc(r.id)}">Sil</button></div>`:''}
   </li>`;
@@ -526,16 +529,16 @@ function renderR(){
 $('rDays').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;rSel=b.dataset.day;renderR()};
 const saveR=(list,msg)=>writeAll(state.cars,msg,list.map(cleanR));
 function openR(r,day){rEdit=r?r.id:null;$('rTitle').textContent=r?'Randevuyu düzenle':'Randevu ekle';
-  $('rDate').value=r?r.tarih:(day||rSel);$('rTime').value=r?r.saat:'';$('rPlaka').value=r?r.plaka:'';$('rAd').value=r?r.ad:'';$('rTel').value=r?r.tel:'';$('rIs').value=r?r.is:'';$('rKm').value=r?r.km||'':'';$('rFiyat').value=r&&r.fiyat!==''&&r.fiyat!=null?String(r.fiyat).replace('.',','):'';document.querySelectorAll('input[name=tur]').forEach(x=>{x.checked=!!(r&&(r.tur||[]).includes(x.value))});
+  $('rDate').value=r?r.tarih:(day||rSel);$('rTime').value=r?r.saat:'';$('rPlaka').value=r?r.plaka:'';$('rModel').value=r?r.model||'':'';$('rAd').value=r?r.ad:'';$('rTel').value=r?r.tel:'';$('rIs').value=r?r.is:'';$('rKm').value=r?r.km||'':'';$('rFiyat').value=r&&r.fiyat!==''&&r.fiyat!=null?String(r.fiyat).replace('.',','):'';document.querySelectorAll('input[name=tur]').forEach(x=>{x.checked=!!(r&&(r.tur||[]).includes(x.value))});
   $('rErr').textContent='';$('rWarn').textContent='';$('rFormBand').hidden=false;$('rFormBand').scrollIntoView({behavior:'smooth',block:'start'})}
 const closeR=()=>{$('rFormBand').hidden=true;rEdit=null};
 function rCheck(){const d=$('rDate').value,t=$('rTime').value;if(d&&isSun(d)){$('rWarn').textContent='Pazar günü tatil.';return}const c=(state.randevu||[]).find(r=>r.id!==rEdit&&r.durum!=='iptal'&&r.tarih===d&&r.saat===t&&t);
   $('rWarn').textContent=c?`Bu saatte başka randevu var: ${c.plaka||c.ad||''}`:''}
 $('rDate').oninput=rCheck;$('rTime').oninput=rCheck;
-$('rPlaka').onblur=e=>{e.target.value=fmtPlaka(e.target.value);const c=state.cars.find(x=>x.plaka===e.target.value);if(c){if(!$('rAd').value)$('rAd').value=c.ad||'';if(!$('rTel').value)$('rTel').value=c.tel||''}};
+$('rPlaka').onblur=e=>{e.target.value=fmtPlaka(e.target.value);const c=state.cars.find(x=>x.plaka===e.target.value);if(c){if(!$('rModel').value)$('rModel').value=c.model||'';if(!$('rAd').value)$('rAd').value=c.ad||'';if(!$('rTel').value)$('rTel').value=c.tel||''}};
 $('rAdd').onclick=()=>openR(null);$('rCancel').onclick=closeR;
 $('rForm').onsubmit=e=>{e.preventDefault();
-  const r={id:rEdit||newId(),tarih:$('rDate').value,saat:$('rTime').value,plaka:fmtPlaka($('rPlaka').value.trim()),ad:$('rAd').value.trim(),tel:$('rTel').value.trim(),is:$('rIs').value.trim(),km:$('rKm').value.replace(/\D/g,''),fiyat:okf($('rFiyat').value),tur:[...document.querySelectorAll('input[name=tur]:checked')].map(x=>x.value)};
+  const r={id:rEdit||newId(),tarih:$('rDate').value,saat:$('rTime').value,plaka:fmtPlaka($('rPlaka').value.trim()),model:$('rModel').value.trim(),ad:$('rAd').value.trim(),tel:$('rTel').value.trim(),is:$('rIs').value.trim(),km:$('rKm').value.replace(/\D/g,''),fiyat:okf($('rFiyat').value),tur:[...document.querySelectorAll('input[name=tur]:checked')].map(x=>x.value)};
   if(!r.tarih){$('rErr').textContent='Tarih seç.';return}if(isSun(r.tarih)){$('rErr').textContent='Pazar günü tatil, başka bir gün seç.';return}if(!r.saat){$('rErr').textContent='Saat seç.';return}if(!r.plaka&&!r.ad){$('rErr').textContent='Plaka ya da müşteri adı yaz.';return}
   const old=(state.randevu||[]).find(x=>x.id===rEdit);r.durum=old?old.durum:'bekliyor';
   saveR((state.randevu||[]).filter(x=>x.id!==r.id).concat([r]),'Randevu kaydedildi').then(ok=>{if(ok){closeR();if(r.tarih>=TODAYS){rSel=r.tarih;renderR()}}})};
