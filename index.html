@@ -76,6 +76,32 @@ button,input{font:inherit;font-size:16px}
   <button class="btn pri" type="submit" id="lBtn">Giriş yap</button>
 </form></section>
 <div id="appArea" hidden>
+<style>
+.tabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.tab{flex:1;max-width:260px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 17px Barlow,sans-serif;cursor:pointer}
+.tab[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.tab .cnt{display:inline-block;min-width:22px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font-size:13px;line-height:22px}
+.dstrip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 10px;margin:0 -2px}
+.dc{flex:none;scroll-snap-align:start;width:76px;min-height:84px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;gap:2px;padding:8px 4px;cursor:pointer;font:600 13px Barlow,sans-serif}
+.dc b{font:700 26px/1 'Barlow Condensed',sans-serif}.dc i{font-style:normal;min-width:24px;padding:1px 7px;border-radius:99px;background:var(--bg);color:var(--mut);font-size:12px;font-weight:700}
+.dc.has i{background:var(--blue);color:#fff}.dc[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}.dc[aria-pressed=true] i{background:#fff;color:var(--blue)}
+.rday{margin:22px 0 8px;font:700 22px/1.1 'Barlow Condensed',sans-serif}.rday small{font:500 15px Barlow,sans-serif;color:var(--mut);margin-left:8px}
+.rl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ri{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:4px 14px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:12px;padding:12px 14px}
+.ri.done{border-left-color:#7a8594;opacity:.75}.ri.iptal{border-left-color:var(--red);opacity:.6}.ri.iptal .rp{text-decoration:line-through}
+.rt{font:700 26px/1 'Barlow Condensed',sans-serif;white-space:nowrap;padding-top:2px}
+.rp{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.rp .plate span{font-size:18px;padding:3px 8px 2px}
+.ri .rw{color:var(--mut);font-size:15px}.ri .rj{font-weight:600}
+.ri .cbtn{grid-column:1/-1;margin-top:4px}
+.st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mut)}
+.tur{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:10px}.tur legend{font-size:14px;font-weight:600;color:var(--mut);padding:0;margin-bottom:6px}
+.chk{display:inline-flex!important;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)!important;font-size:16px!important;cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--blue)}.chk:has(input:checked){border-color:var(--blue);background:light-dark(#e6ecfa,#1b2a4d)}
+.tt{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--blue);color:#fff}.tt.ariza{background:var(--red)}.tt.kontrol{background:#5d6470}
+.warn{color:var(--amb);font-weight:600;font-size:14px}
+</style>
+<nav class="tabs" role="tablist"><button class="tab" role="tab" id="tbCars" aria-selected="true" type="button">Araçlar</button><button class="tab" role="tab" id="tbRnd" aria-selected="false" type="button">Randevular<span class="cnt" id="rCnt" hidden></span></button></nav>
+<div id="tabCars">
 <section class="band alert" id="alert"><div class="in"><div class="big" id="dueN">0</div><div><h2 id="dueH">Yaklaşan bitiş yok</h2><ul class="due" id="dueL"></ul></div></div></section>
 
 <style>
@@ -134,6 +160,35 @@ input{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-rad
     <div class="row"><button class="btn sm" id="bkOut" type="button">Yedek al</button><label class="btn sm" id="bkInL" style="display:inline-flex;align-items:center;color:var(--ink)">Yedeği geri yükle<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div></div>
   <p class="note">“Takvime aktar” bir .ics dosyası indirir. Telefonda açınca tarihler takvime eklenir; telefon 15 gün önce sabah 09:00’da ve bir gün önce tekrar bildirim verir. Uygulama açıldığında da 15 gün içinde bitenler üstte kırmızı görünür, bildirim izni verdiysen bildirim gelir.</p>
 </div></main>
+</div>
+<div id="tabRnd" hidden>
+<section class="band" id="rFormBand" hidden><form class="form" id="rForm" novalidate>
+  <h2 id="rTitle">Randevu ekle</h2>
+  <div class="grid">
+    <label>Tarih<input id="rDate" type="date"></label>
+    <label>Saat<input id="rTime" type="time" step="900"></label>
+    <label class="full">Plaka<input id="rPlaka" list="plakaList" autocomplete="off" placeholder="34 ABC 123" style="text-transform:uppercase;font:700 20px 'Barlow Condensed',sans-serif;letter-spacing:.05em"></label>
+    <label>Müşteri adı<input id="rAd" autocomplete="off"></label>
+    <label>Telefon<input id="rTel" type="tel" inputmode="tel"></label>
+    <fieldset class="full tur"><legend>Randevu türü</legend>
+      <label class="chk"><input type="checkbox" name="tur" value="P. Bakım"><span>P. Bakım</span></label>
+      <label class="chk"><input type="checkbox" name="tur" value="Arıza"><span>Arıza</span></label>
+      <label class="chk"><input type="checkbox" name="tur" value="Kontrol"><span>Kontrol</span></label>
+    </fieldset>
+    <label>Fiyat (₺)<input id="rFiyat" inputmode="decimal" placeholder="1500"></label>
+    <label>Açıklama<input id="rIs" placeholder="Örn. frenden ses geliyor" maxlength="200"></label>
+  </div>
+  <p class="warn" id="rWarn"></p><p class="err" id="rErr"></p>
+  <div class="row"><button class="btn pri" type="submit">Kaydet</button><button class="btn" type="button" id="rCancel">Vazgeç</button></div>
+</form><datalist id="plakaList"></datalist></section>
+<main class="band"><div class="in">
+  <div class="tools"><h2>Randevular</h2><button class="btn pri" id="rAdd" type="button" hidden>+ Randevu ekle</button></div>
+  <div class="dstrip" id="rDays"></div>
+  <div id="rList"></div>
+  <div id="rLater"></div>
+  <details id="rPastBox" style="margin-top:26px"><summary style="cursor:pointer;font-weight:700;min-height:40px">Geçmiş randevular</summary><div id="rPast"></div></details>
+</div></main>
+</div>
 </div>
 </div>
 <style>
@@ -324,30 +379,30 @@ const vis=(id,on)=>{$(id).hidden=!on};
 function showApp(){vis('loginBand',false);vis('appArea',true);vis('outBtn',true);vis('who',true);vis('addBtn',isOwner);vis('bkInL',isOwner);
   $('who').textContent=isOwner?'Yönetici: araç ekleyip düzenleyebilirsin':'Sadece görüntüleme';}
 function showLogin(msg){vis('loginBand',true);vis('appArea',false);vis('outBtn',false);vis('who',false);vis('addBtn',false);$('lErr').textContent=msg||'';$('lPass').value='';}
-function setCars(cars){state.cars=(Array.isArray(cars)?cars:[]).filter(c=>c&&c.id&&c.plaka);render();if(detId&&!$('det').hidden)renderDet();updBadge();notifyDue();checkMig()}
+function setCars(cars){state.cars=(Array.isArray(cars)?cars:[]).filter(c=>c&&c.id&&c.plaka);render();renderR();if(detId&&!$('det').hidden)renderDet();updBadge();notifyDue();checkMig()}
 async function load(quiet){
   if(busy)return;busy=true;
   try{
     const f=await fetchRemote();
-    if(!f){setCars([]);lsS('atCache','');return true}
-    const d=await open_(f);lsS('atCache',JSON.stringify(f));setCars(d.cars);return true;
+    if(!f){state.randevu=[];setCars([]);lsS('atCache','');return true}
+    const d=await open_(f);lsS('atCache',JSON.stringify(f));state.randevu=Array.isArray(d.randevu)?d.randevu.map(cleanR):[];setCars(d.cars);return true;
   }catch(e){
     if(e&&e.name==='OperationError'){PASS='';lsS('atSifre','');showLogin('Ortak şifre değişmiş, yenisini yaz.');return false}
     if(e&&e.status===401){TOKEN='';lsS('atToken','');isOwner=false;showApp();toast('GitHub anahtarı geçersiz, sadece görüntüleme modundasın')}
-    try{const c=lsG('atCache');if(c){const d=await open_(JSON.parse(c));setCars(d.cars);if(!quiet)toast('İnternet yok, son görülen liste gösteriliyor')}}catch(_){}
+    try{const c=lsG('atCache');if(c){const d=await open_(JSON.parse(c));state.randevu=Array.isArray(d.randevu)?d.randevu.map(cleanR):[];setCars(d.cars);if(!quiet)toast('İnternet yok, son görülen liste gösteriliyor')}}catch(_){}
     return true;
   }finally{busy=false}
 }
-async function writeAll(cars,okMsg){
+async function writeAll(cars,okMsg,rnd){rnd=rnd||state.randevu||[];
   if(!isOwner||!TOKEN)return false;
   try{
-    const body={message:'Liste güncellendi',content:b64(enc.encode(JSON.stringify(await seal({cars}))))};
+    const body={message:'Liste güncellendi',content:b64(enc.encode(JSON.stringify(await seal({cars,randevu:rnd}))))};
     const put=()=>{if(sha)body.sha=sha;else delete body.sha;return fetch(API,{method:'PUT',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify(body)})};
     let r=await put();
     if(r.status===409||r.status===422){await fetchRemote().catch(()=>{});r=await put()}
     if(!r.ok){toast(r.status===401||r.status===403||r.status===404?'GitHub anahtarının yazma izni yok':'Kaydedilemedi, interneti kontrol et');return false}
     const j=await r.json();sha=j.content&&j.content.sha;
-    setCars(cars);lsS('atCache','');if(okMsg!=='')toast(okMsg||'Kaydedildi');return true;
+    state.randevu=rnd;setCars(cars);lsS('atCache','');if(okMsg!=='')toast(okMsg||'Kaydedildi');return true;
   }catch(e){toast('Kaydedilemedi, interneti kontrol et');return false}
 }
 putCar=(c)=>writeAll(state.cars.filter(x=>x.id!==c.id).concat([{...clean(c),id:c.id}]));
@@ -369,7 +424,7 @@ $('loginF').onsubmit=async e=>{
   }catch(err){PASS='';TOKEN='';isOwner=false;$('lErr').textContent='Bağlanılamadı, interneti kontrol et.'}
   finally{b.disabled=false;b.textContent='Giriş yap'}
 };
-$('outBtn').onclick=()=>{PASS='';TOKEN='';isOwner=false;lsS('atSifre','');lsS('atToken','');lsS('atCache','');state.cars=[];render();showLogin()};
+$('outBtn').onclick=()=>{PASS='';TOKEN='';isOwner=false;lsS('atSifre','');lsS('atToken','');lsS('atCache','');state.cars=[];state.randevu=[];render();showLogin()};
 const RP=id=>`https://api.github.com/repos/${REPO}/contents/ruhsat/${encodeURIComponent(id)}.json`;
 async function sealBytes(u8){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await dKey(salt),u8));return{v:1,salt:b64(salt),iv:b64(iv),ct:b64(ct)}}
 async function openBytes(f){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(f.iv)},await dKey(unb64(f.salt)),unb64(f.ct)))}
@@ -423,8 +478,80 @@ $('rIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';const
 $('rDel').onclick=async()=>{const b=$('rDel');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Emin misin? Sil';setTimeout(()=>{delete b.dataset.sure;b.textContent='Fotoğrafı sil'},4000);return}
   const c=curCar();if(!c)return;try{await delFile(RP(c.id));await putCar({...c,ruhsat:0});loadRuhsat()}catch(e){toast('Silinemedi, tekrar dene')}};
 
+const DAYS=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const TODAYS=ymd(TODAY),TOMS=ymd(new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()+1));
+const okt=v=>/^\d{2}:\d{2}$/.test(v||'')?v:'';
+const TURLER=['P. Bakım','Arıza','Kontrol'];
+const okf=v=>{if(typeof v==='number')return isFinite(v)&&v>=0?Math.round(v*100)/100:'';const n=parseFloat(String(v??'').replace(/\./g,'').replace(',','.'));return isFinite(n)&&n>=0?Math.round(n*100)/100:''};
+const fmtTL=n=>{if(n===''||n==null)return'';n=Number(n);return'₺'+n.toLocaleString('tr-TR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})};
+const cleanR=r=>({fiyat:okf(r.fiyat),tur:(Array.isArray(r.tur)?r.tur:[]).filter(t=>TURLER.includes(t)),id:String(r.id||newId()).slice(0,30),tarih:okd(r.tarih),saat:okt(r.saat),plaka:String(r.plaka||'').slice(0,20),ad:String(r.ad||'').slice(0,80),tel:String(r.tel||'').slice(0,30),is:String(r.is||'').slice(0,200),durum:['bekliyor','geldi','iptal'].includes(r.durum)?r.durum:'bekliyor'});
+let rEdit=null;
+const SHORT=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const isSun=s=>pd(s).getDay()===0;
+const addD=(s,n)=>{const d=pd(s);return ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+n))};
+const nextWork=s=>isSun(s)?addD(s,1):s;
+let rSel=nextWork(TODAYS);
+function workDays(n){const out=[];let d=TODAYS;while(out.length<n){if(!isSun(d))out.push(d);d=addD(d,1)}return out}
+const rSort=(a,b)=>(a.tarih+a.saat).localeCompare(b.tarih+b.saat);
+function dayLabel(s,list){const d=pd(s);const n=s===TODAYS?'Bugün':s===TOMS?'Yarın':DAYS[d.getDay()];const rs=(list||[]).filter(r=>r.durum!=='iptal');const t=rs.reduce((a,r)=>a+(Number(r.fiyat)||0),0);return`${n}<small>${fmt(s)} · ${rs.length} randevu${t?' · '+fmtTL(t):''}</small>`}
+function rItem(r){
+  const w=wa(r.tel),st=r.durum==='geldi'?'Tamamlandı':r.durum==='iptal'?'İptal':'';
+  const msg=`Merhaba${r.ad?' '+r.ad:''}, Aktaş Otomotiv Bosch Car Service'ten yazıyoruz. ${r.tarih===TODAYS?'Bugün':r.tarih===TOMS?'Yarın':fmt(r.tarih)} saat ${r.saat||''} ${r.plaka?r.plaka+' plakalı aracınız için ':''}${(r.tur||[]).length?r.tur.join(', ')+' ':''}servis randevunuz var. Görüşmek üzere.`;
+  return`<li class="ri ${r.durum==='geldi'?'done':r.durum==='iptal'?'iptal':''}"><div class="rt">${r.saat||'—'}</div><div>
+    <div class="rp">${r.plaka?plate(r.plaka):''}${(r.tur||[]).map(t=>`<span class="tt ${t==='Arıza'?'ariza':t==='Kontrol'?'kontrol':''}">${esc(t)}</span>`).join('')}${st?`<span class="st">${st}</span>`:''}</div>
+    ${r.is||r.fiyat!==''&&r.fiyat!=null?`<div class="rj">${esc(r.is)}${r.is&&r.fiyat!==''&&r.fiyat!=null?' · ':''}${fmtTL(r.fiyat)}</div>`:''}${r.ad||r.tel?`<div class="rw">${esc(r.ad)}${r.ad&&r.tel?' · ':''}${r.tel?(w?`<a href="${w}" target="_blank" rel="noopener">${esc(r.tel)}</a>`:esc(r.tel)):''}</div>`:''}</div>
+    ${isOwner?`<div class="cbtn">${r.durum==='bekliyor'?`<button class="btn sm pri" data-rok="${esc(r.id)}">Geldi</button>`:`<button class="btn sm" data-rback="${esc(r.id)}">Geri al</button>`}${w&&r.durum==='bekliyor'?`<a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="${w}?text=${encodeURIComponent(msg)}">WhatsApp'tan hatırlat</a>`:''}<button class="btn sm" data-red="${esc(r.id)}">Düzenle</button>${r.durum==='bekliyor'?`<button class="btn sm" data-rcan="${esc(r.id)}">İptal</button>`:''}<button class="btn sm" data-rdel="${esc(r.id)}">Sil</button></div>`:''}
+  </li>`;
+}
+function renderR(){
+  const all=(state.randevu||[]).slice().sort(rSort);
+  const past=all.filter(r=>r.tarih<TODAYS).reverse().slice(0,100);
+  const today=all.filter(r=>r.tarih===TODAYS&&r.durum==='bekliyor').length;
+  $('rCnt').hidden=!today;$('rCnt').textContent=today;$('rAdd').hidden=!isOwner;
+  const days=workDays(21),last=days[days.length-1];
+  const cnt=d=>all.filter(r=>r.tarih===d&&r.durum!=='iptal').length;
+  $('rDays').innerHTML=days.map(d=>{const n=cnt(d),dt=pd(d);return`<button type="button" class="dc${n?' has':''}" data-day="${d}" aria-pressed="${d===rSel}"><span>${d===TODAYS?'Bugün':d===TOMS?'Yarın':SHORT[dt.getDay()]}</span><b>${dt.getDate()}</b><span>${dt.toLocaleDateString('tr-TR',{month:'short'})}</span><i>${n}</i></button>`}).join('');
+  const sel=all.filter(r=>r.tarih===rSel);
+  $('rList').innerHTML=`<div class="rday">${dayLabel(rSel,sel)}</div>`+(sel.length?`<ul class="rl">${sel.map(rItem).join('')}</ul>`:`<div class="empty">Bu gün randevu yok.${isOwner?` <button class="btn sm pri" type="button" data-radd="${rSel}">Bu güne randevu ekle</button>`:''}</div>`);
+  const later=all.filter(r=>r.tarih>last);const lg={};for(const r of later)(lg[r.tarih]=lg[r.tarih]||[]).push(r);
+  $('rLater').innerHTML=later.length?`<h3 class="rday" style="margin-top:30px">Daha ileri tarihler</h3>`+Object.keys(lg).map(d=>`<div class="rday">${dayLabel(d,lg[d])}</div><ul class="rl">${lg[d].map(rItem).join('')}</ul>`).join(''):'';
+  $('rPastBox').hidden=!past.length;
+  const pg={};for(const r of past)(pg[r.tarih]=pg[r.tarih]||[]).push(r);
+  $('rPast').innerHTML=Object.keys(pg).map(d=>`<div class="rday">${dayLabel(d,pg[d])}</div><ul class="rl">${pg[d].map(rItem).join('')}</ul>`).join('');
+  $('plakaList').innerHTML=state.cars.map(c=>`<option value="${esc(c.plaka)}">`).join('');
+  const on=$('rDays').querySelector('[aria-pressed=true]');if(on&&!renderR.done){renderR.done=1;on.scrollIntoView({inline:'center',block:'nearest'})}
+}
+$('rDays').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;rSel=b.dataset.day;renderR()};
+const saveR=(list,msg)=>writeAll(state.cars,msg,list.map(cleanR));
+function openR(r,day){rEdit=r?r.id:null;$('rTitle').textContent=r?'Randevuyu düzenle':'Randevu ekle';
+  $('rDate').value=r?r.tarih:(day||rSel);$('rTime').value=r?r.saat:'';$('rPlaka').value=r?r.plaka:'';$('rAd').value=r?r.ad:'';$('rTel').value=r?r.tel:'';$('rIs').value=r?r.is:'';$('rFiyat').value=r&&r.fiyat!==''&&r.fiyat!=null?String(r.fiyat).replace('.',','):'';document.querySelectorAll('input[name=tur]').forEach(x=>{x.checked=!!(r&&(r.tur||[]).includes(x.value))});
+  $('rErr').textContent='';$('rWarn').textContent='';$('rFormBand').hidden=false;$('rFormBand').scrollIntoView({behavior:'smooth',block:'start'})}
+const closeR=()=>{$('rFormBand').hidden=true;rEdit=null};
+function rCheck(){const d=$('rDate').value,t=$('rTime').value;if(d&&isSun(d)){$('rWarn').textContent='Pazar günü tatil.';return}const c=(state.randevu||[]).find(r=>r.id!==rEdit&&r.durum!=='iptal'&&r.tarih===d&&r.saat===t&&t);
+  $('rWarn').textContent=c?`Bu saatte başka randevu var: ${c.plaka||c.ad||''}`:''}
+$('rDate').oninput=rCheck;$('rTime').oninput=rCheck;
+$('rPlaka').onblur=e=>{e.target.value=fmtPlaka(e.target.value);const c=state.cars.find(x=>x.plaka===e.target.value);if(c){if(!$('rAd').value)$('rAd').value=c.ad||'';if(!$('rTel').value)$('rTel').value=c.tel||''}};
+$('rAdd').onclick=()=>openR(null);$('rCancel').onclick=closeR;
+$('rForm').onsubmit=e=>{e.preventDefault();
+  const r={id:rEdit||newId(),tarih:$('rDate').value,saat:$('rTime').value,plaka:fmtPlaka($('rPlaka').value.trim()),ad:$('rAd').value.trim(),tel:$('rTel').value.trim(),is:$('rIs').value.trim(),fiyat:okf($('rFiyat').value),tur:[...document.querySelectorAll('input[name=tur]:checked')].map(x=>x.value)};
+  if(!r.tarih){$('rErr').textContent='Tarih seç.';return}if(isSun(r.tarih)){$('rErr').textContent='Pazar günü tatil, başka bir gün seç.';return}if(!r.saat){$('rErr').textContent='Saat seç.';return}if(!r.plaka&&!r.ad){$('rErr').textContent='Plaka ya da müşteri adı yaz.';return}
+  const old=(state.randevu||[]).find(x=>x.id===rEdit);r.durum=old?old.durum:'bekliyor';
+  saveR((state.randevu||[]).filter(x=>x.id!==r.id).concat([r]),'Randevu kaydedildi').then(ok=>{if(ok){closeR();if(r.tarih>=TODAYS){rSel=r.tarih;renderR()}}})};
+const setDurum=(id,d,msg)=>saveR((state.randevu||[]).map(r=>r.id===id?{...r,durum:d}:r),msg);
+document.getElementById('tabRnd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!isOwner)return;const R=state.randevu||[];
+  if(b.dataset.radd){openR(null,b.dataset.radd);return}
+  if(b.dataset.rok)setDurum(b.dataset.rok,'geldi','Tamamlandı olarak işaretlendi');
+  else if(b.dataset.rback)setDurum(b.dataset.rback,'bekliyor','Geri alındı');
+  else if(b.dataset.rcan)setDurum(b.dataset.rcan,'iptal','Randevu iptal edildi');
+  else if(b.dataset.red)openR(R.find(r=>r.id===b.dataset.red));
+  else if(b.dataset.rdel){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Emin misin? Sil';b.style.cssText='background:var(--red);border-color:var(--red);color:#fff';return}saveR(R.filter(r=>r.id!==b.dataset.rdel),'Randevu silindi')}});
+function showTab(t){const r=t==='rnd';$('tabCars').hidden=r;$('tabRnd').hidden=!r;$('tbCars').setAttribute('aria-selected',!r);$('tbRnd').setAttribute('aria-selected',r);lsS('atTab',t);scrollTo(0,0)}
+$('tbCars').onclick=()=>showTab('cars');$('tbRnd').onclick=()=>showTab('rnd');
+if(lsG('atTab')==='rnd')showTab('rnd');
+
 if(PASS){isOwner=!!TOKEN;showApp();load()}else showLogin();
-setInterval(()=>{if(PASS&&document.visibilityState==='visible'&&$('formBand').hidden&&$('det').hidden)load(true)},120000);
+setInterval(()=>{if(PASS&&document.visibilityState==='visible'&&$('formBand').hidden&&$('det').hidden&&$('rFormBand').hidden)load(true)},120000);
 document.addEventListener('visibilitychange',()=>{if(PASS&&document.visibilityState==='visible')load(true)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
