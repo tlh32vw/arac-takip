@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#003399">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Araç Takip">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Araç Takip</title>
+<style id="css">
+/* VOICE: işçi, net, servis panosu. IDEA: atölye duvarındaki plaka panosu. PICTURE: gerçek plaka görünümlü kartlar ve kırmızı "yaklaşanlar" şeridi.
+   COLOUR: plaka beyazı, TR mavisi #003399, siyah; uyarı kırmızısı #e3261b tek vurgu. TYPE: Barlow Condensed (plaka harfi) + Barlow. LAYOUT: başlık, uyarı şeridi, form, kart ızgarası. */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f3,#111418);--card:light-dark(#fff,#1b1f25);--ink:light-dark(#121417,#eceef1);--mut:light-dark(#5d6470,#9aa2ad);--line:light-dark(#d9dde3,#2c323a);--blue:#003399;--blue2:light-dark(#003399,#6f93ff);--red:#e3261b;--redbg:light-dark(#fde8e6,#3a1714);--amb:light-dark(#9a5b00,#ffb547)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px,env(safe-area-inset-right))}
+.top{padding-top:max(clamp(20px,3.5vw,44px),env(safe-area-inset-top))!important}.in{max-width:1240px;margin:0 auto}
+h1,h2{font-family:'Barlow Condensed',Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input{font:inherit;font-size:16px}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+.plate{display:inline-flex;align-items:stretch;border:2px solid #111;border-radius:7px;background:#fff;color:#111;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap}
+.plate b{background:var(--blue);color:#fff;font:700 11px Barlow,sans-serif;padding:0 6px 3px;display:flex;align-items:flex-end}
+.plate span{font:700 26px/1 'Barlow Condensed',sans-serif;letter-spacing:.07em;padding:6px 12px 5px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="wrap">
+<style>
+.top{background:var(--card);border-bottom:1px solid var(--line)}
+.top .in{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(34px,5vw,48px)}.top p{margin:4px 0 0;color:var(--mut)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+</style>
+<header class="band top"><div class="in">
+  <div><h1>Araç Takip</h1><p>Trafik sigortası, kasko, muayene ve egzoz emisyon bitişleri. 15 gün kala uyarır.</p></div>
+  <div class="acts"><button class="btn pri" id="addBtn">+ Araç ekle</button><button class="btn" id="icsAll" hidden>Hepsini takvime aktar</button><button class="btn" id="instBtn" hidden>Uygulamayı yükle</button><button class="btn" id="notifBtn" hidden>Bildirimleri aç</button></div>
+</div></header>
+
+<style>
+.alert{background:var(--red);color:#fff}.alert.ok{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line)}
+.alert .in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+.big{font:700 clamp(64px,10vw,110px)/.85 'Barlow Condensed',sans-serif}
+.alert h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:10px}
+.due{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.due li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:rgba(0,0,0,.18);border-radius:10px;padding:8px 12px}
+.alert.ok .due li{background:transparent;padding:0}
+.due .plate span{font-size:20px;padding:4px 9px 3px}
+.due .k{font-weight:700}.due .d{margin-left:auto;font-weight:700;white-space:nowrap}
+@media(max-width:600px){.alert .in{grid-template-columns:1fr}.due .d{margin-left:0}}
+</style>
+<section class="band alert" id="alert"><div class="in"><div class="big" id="dueN">0</div><div><h2 id="dueH">Yaklaşan bitiş yok</h2><ul class="due" id="dueL"></ul></div></div></section>
+
+<style>
+.form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:640px;margin:0 auto 8px}
+.form h2{font-size:28px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+input{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+#fPlaka{text-transform:uppercase;font:700 22px 'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.full{grid-column:1/-1}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.err{color:var(--red);font-weight:600;min-height:1.4em;margin:8px 0 0}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
+<section class="band" id="formBand" hidden><form class="form" id="form" novalidate>
+  <h2 id="fTitle">Araç ekle</h2>
+  <div class="grid">
+    <label class="full">Plaka<input id="fPlaka" autocomplete="off" placeholder="34 ABC 123" required></label>
+    <label>Müşteri adı<input id="fAd" autocomplete="off"></label>
+    <label>Telefon<input id="fTel" type="tel" inputmode="tel" placeholder="05xx xxx xx xx"></label>
+    <label>Trafik sigortası bitiş<input id="fTrafik" type="date"></label>
+    <label>Kasko bitiş<input id="fKasko" type="date"></label>
+    <label>Muayene (vize) bitiş<input id="fVize" type="date"></label>
+    <label>Egzoz emisyon bitiş<input id="fEmisyon" type="date"></label>
+  </div>
+  <p class="err" id="fErr"></p>
+  <div class="row"><button class="btn pri" type="submit">Kaydet</button><button class="btn" type="button" id="fCancel">Vazgeç</button></div>
+</form></section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.tools h2{font-size:30px}#q{max-width:320px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.car{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px}
+.car.hot{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.who{color:var(--mut);font-size:15px}.who a{color:var(--blue2);font-weight:600}
+.items{display:grid;gap:6px}
+.it{display:grid;grid-template-columns:7.2em minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.it .n{font-weight:700}.it .dt{color:var(--mut);white-space:nowrap}
+.pill{font-weight:700;font-size:13px;padding:2px 9px;border-radius:99px;white-space:nowrap;background:var(--bg);color:var(--mut)}
+.pill.soon{background:var(--redbg);color:var(--red)}.pill.over{background:var(--red);color:#fff}.pill.mid{color:var(--amb)}
+.cbtn{display:flex;flex-wrap:wrap;gap:8px}
+.tag{font-size:12px;font-weight:700;color:var(--amb);margin-left:8px}
+.empty{text-align:center;color:var(--mut);padding:40px 16px;border:2px dashed var(--line);border-radius:14px}
+.note{color:var(--mut);font-size:14px;margin-top:22px;max-width:70ch}
+.ios,.bk{margin-top:22px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:15px}.ios{border-color:var(--blue2)}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw}
+#msg.on{opacity:1}
+</style>
+<main class="band"><div class="in">
+  <div class="tools"><h2>Araçlar <span id="cnt" style="color:var(--mut)"></span></h2><input id="q" type="search" placeholder="Plaka veya müşteri ara"></div>
+  <p class="note" id="sampleNote" hidden>Gri “örnek” etiketli kayıtlar deneme içindir. <button class="btn sm" id="clrSample" type="button">Örnekleri sil</button></p>
+  <div class="cards" id="cards"></div>
+  <div class="ios" id="iosHint" hidden><b>iPhone’a kurmak için:</b> Safari’de alttaki <b>Paylaş</b> düğmesine (kare ve yukarı ok) bas, <b>Ana Ekrana Ekle</b>’yi seç. Uygulama simgesi ana ekranda çıkar.</div>
+  <div class="bk"><b>Yedek:</b> Kayıtlar sadece bu telefonda durur. Telefon değişirse yedek dosyasıyla taşıyabilirsin.
+    <div class="row"><button class="btn sm" id="bkOut" type="button">Yedek al</button><label class="btn sm" style="display:inline-flex;align-items:center;color:var(--ink)">Yedeği geri yükle<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div></div>
+  <p class="note">“Takvime aktar” bir .ics dosyası indirir. Telefonda açınca tarihler takvime eklenir; telefon 15 gün önce sabah 09:00’da ve bir gün önce tekrar bildirim verir. Uygulama açıldığında da 15 gün içinde bitenler üstte kırmızı görünür, bildirim izni verdiysen bildirim gelir.</p>
+</div></main>
+</div>
+<div id="msg" role="status"></div>
+<script type="application/json" id="data">{"savedAt":0,"cars":[]}</script>
+<script id="app">
+{
+const KINDS=[['trafik','Trafik sigortası'],['kasko','Kasko'],['vize','Muayene'],['emisyon','Egzoz emisyon']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state=JSON.parse($('data').textContent);
+try{const ls=JSON.parse(localStorage.getItem('aracTakip')||'null');if(ls&&ls.savedAt>state.savedAt)state=ls}catch(e){}
+let editId=null;const dl=true;
+const t0=new Date();const TODAY=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const left=s=>Math.round((pd(s)-TODAY)/864e5);
+const fmt=s=>pd(s).toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'});
+const lt=n=>n<0?`${-n} gün geçti`:n===0?'Bugün bitiyor':`${n} gün kaldı`;
+const cls=n=>n<0?'over':n<=15?'soon':n<=45?'mid':'';
+const fmtPlaka=p=>{p=p.toLocaleUpperCase('tr').replace(/\s+/g,'');const m=p.match(/^(\d{2})([A-ZÇĞİÖŞÜ]{1,3})(\d{2,4})$/);return m?`${m[1]} ${m[2]} ${m[3]}`:p};
+const plate=p=>`<span class="plate"><b>TR</b><span>${esc(p)}</span></span>`;
+const wa=t=>{let d=String(t||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('0'))d='90'+d.slice(1);else if(!d.startsWith('90'))d='90'+d;return'https://wa.me/'+d};
+function toast(t){const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>m.classList.remove('on'),2600)}
+
+function getDue(){
+  const due=[];
+  for(const c of state.cars)for(const[k,l]of KINDS)if(c[k]){const n=left(c[k]);if(n<=15)due.push({c,k,l,n})}
+  return due.sort((a,b)=>a.n-b.n);
+}
+function render(){
+  const due=getDue();
+  const al=$('alert');al.classList.toggle('ok',!due.length);
+  $('dueN').textContent=due.length;
+  $('dueH').textContent=due.length?(due.length===1?'1 bitiş 15 gün içinde':`${due.length} bitiş 15 gün içinde`):'15 gün içinde biten bir şey yok';
+  $('dueL').innerHTML=due.map(x=>`<li>${plate(x.c.plaka)}<span class="k">${x.l}</span><span>${fmt(x.c[x.k])}</span><span class="d">${lt(x.n)}</span></li>`).join('');
+  const q=$('q').value.trim().toLocaleLowerCase('tr').replace(/\s/g,'');
+  const list=state.cars.filter(c=>!q||(c.plaka+c.ad+c.tel).toLocaleLowerCase('tr').replace(/\s/g,'').includes(q))
+    .map(c=>({c,m:Math.min(...KINDS.map(([k])=>c[k]?left(c[k]):1e9))})).sort((a,b)=>a.m-b.m);
+  $('cnt').textContent=state.cars.length?`(${state.cars.length})`:'';
+  $('sampleNote').hidden=!state.cars.some(c=>c.sample);
+  $('icsAll').hidden=!dl||!state.cars.length;
+  $('cards').innerHTML=!state.cars.length?'<div class="empty">Henüz araç yok. “+ Araç ekle” ile ilk plakayı gir.</div>':!list.length?'<div class="empty">Aramaya uyan araç yok.</div>':list.map(({c,m})=>{
+    const w=wa(c.tel);
+    return `<article class="car${m<=15?' hot':''}">
+      <div>${plate(c.plaka)}${c.sample?'<span class="tag" style="color:var(--mut)">örnek</span>':''}</div>
+      ${c.ad||c.tel?`<div class="who">${esc(c.ad)}${c.ad&&c.tel?' · ':''}${c.tel?(w?`<a href="${w}" target="_blank" rel="noopener">${esc(c.tel)}</a>`:esc(c.tel)):''}</div>`:''}
+      <div class="items">${KINDS.map(([k,l])=>{if(!c[k])return`<div class="it"><span class="n">${l}</span><span class="dt">—</span><span></span></div>`;const n=left(c[k]);return`<div class="it"><span class="n">${l}</span><span class="dt">${fmt(c[k])}</span><span class="pill ${cls(n)}">${lt(n)}</span></div>`}).join('')}</div>
+      <div class="cbtn"><button class="btn sm" data-ed="${esc(c.id)}">Düzenle</button>${dl?`<button class="btn sm" data-ics="${esc(c.id)}">Takvime aktar</button>`:''}<button class="btn sm" data-del="${esc(c.id)}">Sil</button></div>
+    </article>`}).join('');
+}
+
+function save(){
+  state.savedAt=Date.now();
+  try{localStorage.setItem('aracTakip',JSON.stringify(state));toast('Kaydedildi')}catch(e){toast('Kaydedilemedi: tarayıcı depolaması kapalı')}
+  render();updBadge();
+}
+
+function openForm(c){
+  editId=c?c.id:null;$('fTitle').textContent=c?'Aracı düzenle':'Araç ekle';
+  $('fPlaka').value=c?c.plaka:'';$('fAd').value=c?.ad||'';$('fTel').value=c?.tel||'';
+  for(const[k]of KINDS)$('f'+k[0].toUpperCase()+k.slice(1)).value=c?.[k]||'';
+  $('fErr').textContent='';$('formBand').hidden=false;$('formBand').scrollIntoView({behavior:'smooth',block:'start'});$('fPlaka').focus({preventScroll:true});
+}
+function closeForm(){$('formBand').hidden=true;editId=null}
+
+function icsFor(cars){
+  const p=n=>String(n).padStart(2,'0'),ie=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Arac Takip//TR','CALSCALE:GREGORIAN','METHOD:PUBLISH'];let n=0;
+  for(const c of cars)for(const[k,l]of KINDS){if(!c[k]||left(c[k])<0)continue;const d=pd(c[k]),e=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+    const f=x=>''+x.getFullYear()+p(x.getMonth()+1)+p(x.getDate());const sum=`${c.plaka} – ${l} bitiyor`;n++;
+    L.push('BEGIN:VEVENT',`UID:${c.id}-${k}-${f(d)}@aractakip`,'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+f(d),'DTEND;VALUE=DATE:'+f(e),'SUMMARY:'+ie(sum),'DESCRIPTION:'+ie([c.ad,c.tel].filter(Boolean).join(' – ')),
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(sum+' (15 gün kaldı)'),'TRIGGER:-P14DT15H','END:VALARM',
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(sum+' (yarın)'),'TRIGGER:-PT15H','END:VALARM','END:VEVENT')}
+  L.push('END:VCALENDAR');return n?L.join('\r\n')+'\r\n':'';
+}
+function fileOut(name,txt,type){
+  const f=new File([txt],name,{type});
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(type==='text/calendar'&&isIOS){location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(txt);return}
+  if(navigator.canShare&&navigator.canShare({files:[f]})&&type!=='text/calendar'){navigator.share({files:[f],title:name}).catch(()=>{});return}
+  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+function exportIcs(cars,name){
+  const txt=icsFor(cars);if(!txt){toast('Aktarılacak ileri tarihli bitiş yok');return}
+  fileOut(name,txt,'text/calendar');
+}
+
+$('addBtn').onclick=()=>openForm(null);
+$('fCancel').onclick=closeForm;
+$('q').oninput=render;
+$('fPlaka').onblur=e=>{e.target.value=fmtPlaka(e.target.value)};
+$('form').onsubmit=e=>{
+  e.preventDefault();const plaka=fmtPlaka($('fPlaka').value.trim());
+  if(!plaka){$('fErr').textContent='Plaka yaz.';return}
+  const v={plaka,ad:$('fAd').value.trim(),tel:$('fTel').value.trim(),trafik:$('fTrafik').value,kasko:$('fKasko').value,vize:$('fVize').value,emisyon:$('fEmisyon').value};
+  if(!v.trafik&&!v.kasko&&!v.vize&&!v.emisyon){$('fErr').textContent='En az bir tarih gir.';return}
+  if(state.cars.some(c=>c.plaka===plaka&&c.id!==editId)){$('fErr').textContent='Bu plaka zaten kayıtlı.';return}
+  if(editId){const c=state.cars.find(c=>c.id===editId);Object.assign(c,v);delete c.sample}
+  else state.cars.push({id:'c'+Date.now().toString(36),...v});
+  closeForm();save();
+};
+$('cards').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ed)openForm(state.cars.find(c=>c.id===b.dataset.ed));
+  else if(b.dataset.ics){const c=state.cars.find(c=>c.id===b.dataset.ics);exportIcs([c],c.plaka.replace(/\s/g,'')+'.ics')}
+  else if(b.dataset.del){if(b.dataset.sure){state.cars=state.cars.filter(c=>c.id!==b.dataset.del);save()}else{b.dataset.sure='1';b.textContent='Emin misin? Sil';b.style.cssText='background:var(--red);border-color:var(--red);color:#fff';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Sil';b.style.cssText=''}},4000)}}
+};
+$('clrSample').onclick=()=>{state.cars=state.cars.filter(c=>!c.sample);save()};
+$('icsAll').onclick=()=>exportIcs(state.cars,'arac-takip.ics');
+render();
+
+function updBadge(){const n=getDue().length;try{if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}}
+function notifyDue(){
+  const due=getDue();if(!due.length||!('Notification' in window)||Notification.permission!=='granted')return;
+  const day=TODAY.toDateString();try{if(localStorage.getItem('aracTakipBildirim')===day)return}catch(e){}
+  const body=due.map(x=>`${x.c.plaka} ${x.l}: ${lt(x.n).toLowerCase()}`).join('\n');
+  const t=`${due.length} bitiş 15 gün içinde`;
+  (navigator.serviceWorker?navigator.serviceWorker.ready.then(r=>r.showNotification(t,{body,icon:'icon-192.png',badge:'icon-192.png'})):Promise.resolve(new Notification(t,{body})))
+    .then(()=>{try{localStorage.setItem('aracTakipBildirim',day)}catch(e){}}).catch(()=>{});
+}
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(isIOS&&!standalone)$('iosHint').hidden=false;
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('instBtn').hidden=false});
+$('instBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('instBtn').hidden=true};
+if('Notification' in window&&Notification.permission==='default'&&(standalone||!isIOS)){const b=$('notifBtn');b.hidden=false;b.onclick=async()=>{const p=await Notification.requestPermission();b.hidden=true;if(p==='granted'){try{localStorage.removeItem('aracTakipBildirim')}catch(e){}notifyDue()}}}
+$('bkOut').onclick=()=>{const d=new Date();fileOut(`arac-takip-yedek-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`,JSON.stringify(state,null,1),'application/json')};
+const okd=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:'';
+$('bkIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d||!Array.isArray(d.cars))throw 0;
+  const have=new Set(state.cars.map(c=>c.plaka));let n=0;for(const c of d.cars){if(c&&c.plaka&&!have.has(c.plaka)){state.cars.push({id:'c'+Math.random().toString(36).slice(2,9),plaka:String(c.plaka),ad:String(c.ad||''),tel:String(c.tel||''),trafik:okd(c.trafik),kasko:okd(c.kasko),vize:okd(c.vize),emisyon:okd(c.emisyon)});n++}}
+  save();toast(n?`${n} araç geri yüklendi`:'Yeni araç yok, hepsi zaten kayıtlı')}).catch(()=>toast('Bu dosya okunamadı'));e.target.value=''};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+updBadge();notifyDue();
+}
+</script>
+</body>
+</html>
