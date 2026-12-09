@@ -64,13 +64,14 @@ button,input{font:inherit;font-size:16px}
 .mig{background:var(--card);border:2px solid var(--blue2);border-radius:12px;padding:14px 16px;margin-bottom:16px}
 </style>
 <section class="band" id="loginBand" hidden><form class="login" id="loginF" novalidate>
-  <h2>Giriş yap</h2><p>Sana verilen e-posta ve şifreyle bir kere giriş yapman yeterli, telefon hatırlar.</p>
-  <label>E-posta<input id="lEmail" type="email" autocomplete="username" inputmode="email"></label>
-  <label>Şifre<input id="lPass" type="password" autocomplete="current-password"></label>
+  <h2>Giriş</h2><p>Sana verilen ortak şifreyi bir kere yazman yeterli, telefon hatırlar.</p>
+  <label>Ortak şifre<input id="lPass" type="password" autocomplete="current-password"></label>
+  <details id="ownerBox"><summary style="cursor:pointer;font-weight:600;min-height:32px">Yöneticiyim (araç ekleyeceğim)</summary>
+    <label style="margin-top:10px">GitHub anahtarı<input id="lTok" type="password" autocomplete="off" placeholder="github_pat_..."></label>
+    <p style="font-size:14px;margin-top:6px">İlk girişte yazdığın ortak şifre listenin şifresi olur. Unutma; paylaştığın kişilere de bu şifreyi vereceksin.</p></details>
   <p class="err" id="lErr"></p>
-  <button class="btn pri" type="submit">Giriş yap</button>
+  <button class="btn pri" type="submit" id="lBtn">Giriş yap</button>
 </form></section>
-<section class="band" id="setupBand" hidden><div class="login"><h2>Kurulum bekleniyor</h2><p>Ortak veritabanı ayarları henüz eklenmedi.</p></div></section>
 <div id="appArea" hidden>
 <section class="band alert" id="alert"><div class="in"><div class="big" id="dueN">0</div><div><h2 id="dueH">Yaklaşan bitiş yok</h2><ul class="due" id="dueL"></ul></div></div></section>
 
@@ -126,17 +127,13 @@ input{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-rad
   <p class="note" id="sampleNote" hidden>Gri “örnek” etiketli kayıtlar deneme içindir. <button class="btn sm" id="clrSample" type="button">Örnekleri sil</button></p>
   <div class="cards" id="cards"></div>
   <div class="ios" id="iosHint" hidden><b>iPhone’a kurmak için:</b> Safari’de alttaki <b>Paylaş</b> düğmesine (kare ve yukarı ok) bas, <b>Ana Ekrana Ekle</b>’yi seç. Uygulama simgesi ana ekranda çıkar.</div>
-  <div class="bk"><b>Yedek:</b> Kayıtlar ortak veritabanında durur. İstersen ayrıca bir yedek dosyası alabilirsin.
+  <div class="bk"><b>Yedek:</b> Kayıtlar şifreli olarak ortak listede durur. İstersen ayrıca bir yedek dosyası alabilirsin.
     <div class="row"><button class="btn sm" id="bkOut" type="button">Yedek al</button><label class="btn sm" id="bkInL" style="display:inline-flex;align-items:center;color:var(--ink)">Yedeği geri yükle<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div></div>
   <p class="note">“Takvime aktar” bir .ics dosyası indirir. Telefonda açınca tarihler takvime eklenir; telefon 15 gün önce sabah 09:00’da ve bir gün önce tekrar bildirim verir. Uygulama açıldığında da 15 gün içinde bitenler üstte kırmızı görünür, bildirim izni verdiysen bildirim gelir.</p>
 </div></main>
 </div>
 </div>
 <div id="msg" role="status"></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js"></script>
 <script type="application/json" id="data">{"savedAt":0,"cars":[]}</script>
 <script id="app">
 {
@@ -145,7 +142,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state={savedAt:0,cars:[]},localCars=[];
 try{const ls=JSON.parse(localStorage.getItem('aracTakip')||'null');if(ls&&Array.isArray(ls.cars))localCars=ls.cars.filter(c=>c&&c.plaka&&!c.sample)}catch(e){}
-let editId=null,isOwner=false,col=null,unsub=null;const dl=true;
+let editId=null,isOwner=false;const dl=true;
 const t0=new Date();const TODAY=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate());
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const left=s=>Math.round((pd(s)-TODAY)/864e5);
@@ -187,9 +184,7 @@ function render(){
 const okd=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:'';
 const clean=c=>({plaka:String(c.plaka||'').slice(0,20),ad:String(c.ad||'').slice(0,80),tel:String(c.tel||'').slice(0,30),trafik:okd(c.trafik),kasko:okd(c.kasko),vize:okd(c.vize),emisyon:okd(c.emisyon),updatedAt:Date.now()});
 const newId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const fail=e=>toast(e&&e.code==='permission-denied'?'Bu hesabın değiştirme izni yok':'Kaydedilemedi, interneti kontrol et');
-function putCar(c,quiet){if(!col||!isOwner)return Promise.resolve();return col.doc(c.id).set(clean(c)).then(()=>{if(!quiet)toast('Kaydedildi')}).catch(fail)}
-function delCar(id){if(col&&isOwner)col.doc(id).delete().then(()=>toast('Silindi')).catch(fail)}
+let putCar=()=>Promise.resolve(),delCar=()=>{},importCars=()=>Promise.resolve();
 
 function openForm(c){
   editId=c?c.id:null;$('fTitle').textContent=c?'Aracı düzenle':'Araç ekle';
@@ -263,36 +258,84 @@ $('instBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();await defer
 if('Notification' in window&&Notification.permission==='default'&&(standalone||!isIOS)){const b=$('notifBtn');b.hidden=false;b.onclick=async()=>{const p=await Notification.requestPermission();b.hidden=true;if(p==='granted'){try{localStorage.removeItem('aracTakipBildirim')}catch(e){}notifyDue()}}}
 $('bkOut').onclick=()=>{const d=new Date();fileOut(`arac-takip-yedek-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`,JSON.stringify(state,null,1),'application/json')};
 $('bkIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d||!Array.isArray(d.cars))throw 0;
-  const have=new Set(state.cars.map(c=>c.plaka));const add=d.cars.filter(c=>c&&c.plaka&&!have.has(String(c.plaka)));
-  return Promise.all(add.map(c=>putCar({...c,id:newId()},true))).then(()=>toast(add.length?`${add.length} araç geri yüklendi`:'Yeni araç yok, hepsi zaten kayıtlı'))}).catch(()=>toast('Bu dosya okunamadı'));e.target.value=''};
+  return importCars(d.cars,n=>`${n} araç geri yüklendi`)}).catch(()=>toast('Bu dosya okunamadı'));e.target.value=''};
 function checkMig(){
   let done=false;try{done=localStorage.getItem('aracTakipAktarildi')==='1'}catch(e){}
   const have=new Set(state.cars.map(c=>c.plaka));const todo=localCars.filter(c=>!have.has(c.plaka));
   $('mig').hidden=!(isOwner&&!done&&todo.length);$('migN').textContent=todo.length;return todo;
 }
 const migDone=()=>{try{localStorage.setItem('aracTakipAktarildi','1')}catch(e){}$('mig').hidden=true};
-$('migGo').onclick=()=>{const todo=checkMig();Promise.all(todo.map(c=>putCar({...c,id:newId()},true))).then(()=>{migDone();toast(todo.length+' araç ortak listeye aktarıldı')})};
+$('migGo').onclick=()=>{importCars(checkMig(),n=>n+' araç ortak listeye aktarıldı').then(ok=>{if(ok)migDone()})};
 $('migNo').onclick=migDone;
-const CFG=window.FB_CONFIG,OWNER=String(window.OWNER_EMAIL||'').trim().toLowerCase();
-const vis=(id,on)=>{$(id).hidden=!on};
-if(!CFG||!window.firebase){vis('setupBand',true)}else{
-  firebase.initializeApp(CFG);const auth=firebase.auth(),db=firebase.firestore();
-  db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
-  col=db.collection('araclar');
-  auth.onAuthStateChanged(u=>{
-    if(unsub){unsub();unsub=null}
-    vis('loginBand',!u);vis('appArea',!!u);vis('outBtn',!!u);vis('who',!!u);
-    if(!u){isOwner=false;vis('addBtn',false);state.cars=[];render();return}
-    isOwner=!!OWNER&&String(u.email||'').toLowerCase()===OWNER;
-    vis('addBtn',isOwner);vis('bkInL',isOwner);
-    $('who').textContent=isOwner?'Yönetici hesabı: araç ekleyip düzenleyebilirsin':'Sadece görüntüleme';
-    unsub=col.onSnapshot(sn=>{state.cars=sn.docs.map(d=>({...d.data(),id:d.id}));render();updBadge();notifyDue();checkMig()},err=>toast(err&&err.code==='permission-denied'?'Bu hesabın okuma izni yok':'Liste okunamadı'));
-  });
-  $('loginF').onsubmit=e=>{e.preventDefault();$('lErr').textContent='';
-    auth.signInWithEmailAndPassword($('lEmail').value.trim(),$('lPass').value).catch(err=>{const c=err&&err.code||'';
-      $('lErr').textContent=c==='auth/network-request-failed'?'İnternet bağlantısı yok.':c==='auth/too-many-requests'?'Çok fazla deneme yapıldı, biraz bekle.':c==='auth/invalid-email'?'E-posta adresi hatalı yazılmış.':'E-posta veya şifre yanlış.'})};
-  $('outBtn').onclick=()=>auth.signOut();
+const REPO='tlh32vw/arac-takip',API=`https://api.github.com/repos/${REPO}/contents/data.json`;
+const lsG=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},lsS=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+let PASS=lsG('atSifre'),TOKEN=lsG('atToken'),sha=null,busy=false;
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(String(s).replace(/\s/g,'')),c=>c.charCodeAt(0));
+async function dKey(salt){const k=await crypto.subtle.importKey('raw',enc.encode(PASS),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(obj){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await dKey(salt),enc.encode(JSON.stringify(obj))));return{v:1,salt:b64(salt),iv:b64(iv),ct:b64(ct)}}
+async function open_(f){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(f.iv)},await dKey(unb64(f.salt)),unb64(f.ct));return JSON.parse(dec.decode(pt))}
+const hdr=()=>{const h={Accept:'application/vnd.github+json'};if(TOKEN)h.Authorization='Bearer '+TOKEN;return h};
+async function fetchRemote(){
+  const r=await fetch(API+'?t='+Date.now(),{headers:hdr(),cache:'no-store'});
+  if(r.status===404){sha=null;return null}
+  if(!r.ok){const e=new Error('http');e.status=r.status;throw e}
+  const j=await r.json();sha=j.sha;return JSON.parse(dec.decode(unb64(j.content)));
 }
+const vis=(id,on)=>{$(id).hidden=!on};
+function showApp(){vis('loginBand',false);vis('appArea',true);vis('outBtn',true);vis('who',true);vis('addBtn',isOwner);vis('bkInL',isOwner);
+  $('who').textContent=isOwner?'Yönetici: araç ekleyip düzenleyebilirsin':'Sadece görüntüleme';}
+function showLogin(msg){vis('loginBand',true);vis('appArea',false);vis('outBtn',false);vis('who',false);vis('addBtn',false);$('lErr').textContent=msg||'';$('lPass').value='';}
+function setCars(cars){state.cars=(Array.isArray(cars)?cars:[]).filter(c=>c&&c.id&&c.plaka);render();updBadge();notifyDue();checkMig()}
+async function load(quiet){
+  if(busy)return;busy=true;
+  try{
+    const f=await fetchRemote();
+    if(!f){setCars([]);lsS('atCache','');return true}
+    const d=await open_(f);lsS('atCache',JSON.stringify(f));setCars(d.cars);return true;
+  }catch(e){
+    if(e&&e.name==='OperationError'){PASS='';lsS('atSifre','');showLogin('Ortak şifre değişmiş, yenisini yaz.');return false}
+    if(e&&e.status===401){TOKEN='';lsS('atToken','');isOwner=false;showApp();toast('GitHub anahtarı geçersiz, sadece görüntüleme modundasın')}
+    try{const c=lsG('atCache');if(c){const d=await open_(JSON.parse(c));setCars(d.cars);if(!quiet)toast('İnternet yok, son görülen liste gösteriliyor')}}catch(_){}
+    return true;
+  }finally{busy=false}
+}
+async function writeAll(cars,okMsg){
+  if(!isOwner||!TOKEN)return false;
+  try{
+    const body={message:'Liste güncellendi',content:b64(enc.encode(JSON.stringify(await seal({cars}))))};
+    const put=()=>{if(sha)body.sha=sha;else delete body.sha;return fetch(API,{method:'PUT',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify(body)})};
+    let r=await put();
+    if(r.status===409||r.status===422){await fetchRemote().catch(()=>{});r=await put()}
+    if(!r.ok){toast(r.status===401||r.status===403||r.status===404?'GitHub anahtarının yazma izni yok':'Kaydedilemedi, interneti kontrol et');return false}
+    const j=await r.json();sha=j.content&&j.content.sha;
+    setCars(cars);lsS('atCache','');if(okMsg!=='')toast(okMsg||'Kaydedildi');return true;
+  }catch(e){toast('Kaydedilemedi, interneti kontrol et');return false}
+}
+putCar=(c)=>writeAll(state.cars.filter(x=>x.id!==c.id).concat([{...clean(c),id:c.id}]));
+delCar=id=>writeAll(state.cars.filter(x=>x.id!==id),'Silindi');
+importCars=(list,msg)=>{const have=new Set(state.cars.map(c=>c.plaka));const add=(list||[]).filter(c=>c&&c.plaka&&!have.has(String(c.plaka))).map(c=>({...clean(c),id:newId()}));
+  if(!add.length){toast('Yeni araç yok, hepsi zaten kayıtlı');return Promise.resolve(false)}return writeAll(state.cars.concat(add),msg(add.length))};
+$('loginF').onsubmit=async e=>{
+  e.preventDefault();const p=$('lPass').value,t=$('lTok').value.trim();$('lErr').textContent='';
+  if(p.length<4){$('lErr').textContent='Ortak şifre en az 4 karakter olmalı.';return}
+  const b=$('lBtn');b.disabled=true;b.textContent='Giriş yapılıyor...';
+  try{
+    if(t){const r=await fetch(`https://api.github.com/repos/${REPO}`,{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+t}});
+      const j=r.ok?await r.json():null;if(!j||!(j.permissions&&j.permissions.push)){$('lErr').textContent='GitHub anahtarı geçersiz ya da bu depoya yazma izni yok.';return}}
+    PASS=p;TOKEN=t;isOwner=!!t;
+    const f=await fetchRemote();
+    if(f){try{await open_(f)}catch(_){PASS='';TOKEN='';isOwner=false;$('lErr').textContent='Ortak şifre yanlış.';return}}
+    else if(!isOwner){PASS='';$('lErr').textContent='Liste henüz oluşturulmamış. Yönetici ilk aracı ekleyince giriş yapabilirsin.';return}
+    lsS('atSifre',PASS);lsS('atToken',TOKEN);showApp();load();
+  }catch(err){PASS='';TOKEN='';isOwner=false;$('lErr').textContent='Bağlanılamadı, interneti kontrol et.'}
+  finally{b.disabled=false;b.textContent='Giriş yap'}
+};
+$('outBtn').onclick=()=>{PASS='';TOKEN='';isOwner=false;lsS('atSifre','');lsS('atToken','');lsS('atCache','');state.cars=[];render();showLogin()};
+if(PASS){isOwner=!!TOKEN;showApp();load()}else showLogin();
+setInterval(()=>{if(PASS&&document.visibilityState==='visible'&&$('formBand').hidden)load(true)},120000);
+document.addEventListener('visibilitychange',()=>{if(PASS&&document.visibilityState==='visible')load(true)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
