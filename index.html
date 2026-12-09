@@ -42,7 +42,7 @@ button,input{font:inherit;font-size:16px}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 </style>
 <header class="band top"><div class="in">
-  <div><h1>Aktaş Otomotiv</h1><p><b style="color:var(--ink)">Araç Takip</b> · Trafik sigortası, kasko, muayene ve egzoz emisyon bitişleri. 15 gün kala uyarır.</p><p id="who" class="role" hidden></p></div>
+  <div><h1>Aktaş Otomotiv</h1><p style="margin:2px 0 6px;font:600 18px/1.2 'Barlow Condensed',Barlow,sans-serif;color:var(--ink)">Bosch Car Service</p><p><b style="color:var(--ink)">Araç Takip</b> · Trafik sigortası, kasko, muayene ve egzoz emisyon bitişleri. 15 gün kala uyarır.</p><p id="who" class="role" hidden></p></div>
   <div class="acts"><button class="btn pri" id="addBtn" hidden>+ Araç ekle</button><button class="btn" id="icsAll" hidden>Hepsini takvime aktar</button><button class="btn" id="instBtn" hidden>Uygulamayı yükle</button><button class="btn" id="notifBtn" hidden>Bildirimleri aç</button><button class="btn" id="outBtn" hidden>Çıkış</button></div>
 </div></header>
 
@@ -64,7 +64,7 @@ button,input{font:inherit;font-size:16px}
 .mig{background:var(--card);border:2px solid var(--blue2);border-radius:12px;padding:14px 16px;margin-bottom:16px}
 </style>
 <section class="band" id="loginBand" hidden><form class="login" id="loginF" novalidate>
-  <h2>Aktaş Otomotiv</h2><p>Sana verilen ortak şifreyi bir kere yazman yeterli, telefon hatırlar.</p>
+  <h2>Aktaş Otomotiv</h2><p style="font-weight:600;color:var(--ink)">Bosch Car Service</p><p>Sana verilen ortak şifreyi bir kere yazman yeterli, telefon hatırlar.</p>
   <label>Ortak şifre<input id="lPass" type="password" autocomplete="current-password"></label>
   <details id="ownerBox"><summary style="cursor:pointer;font-weight:600;min-height:32px">Yöneticiyim (araç ekleyeceğim)</summary>
     <label style="margin-top:10px">GitHub anahtarı<input id="lTok" type="password" autocomplete="off" placeholder="github_pat_..."></label>
